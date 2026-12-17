@@ -413,9 +413,7 @@
       top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(255, 253, 249, 0.92);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(255, 253, 249, 0.96);
       border: 1.5px solid #e9d9c6;
       border-radius: 999px;
       padding: 7px 15px;
@@ -617,11 +615,10 @@
       z-index: 60;
       pointer-events: none;
       display: none;
-      transform: translate(-50%, -110%);
+      transform: translate3d(-100px, -100px, 0);
+      will-change: transform;
       font-size: 44px;
       line-height: 1;
-      filter: drop-shadow(0 10px 14px rgba(60, 41, 39, 0.28));
-      transition: transform 0.08s ease;
     }
 
     #drag-ghost.active {
@@ -632,9 +629,7 @@
     .modal-backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(60, 41, 39, 0.45);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(60, 41, 39, 0.54);
       display: none;
       align-items: center;
       justify-content: center;
@@ -1270,7 +1265,7 @@
       const cardLove = document.getElementById('card-love');
       const stageWrap = document.getElementById('stage-wrap');
       const canvas = document.getElementById('room-canvas');
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { alpha: false });
       const hintBanner = document.getElementById('hint-banner');
       const putAwayToyBtn = document.getElementById('put-away-toy-btn');
       const feedBtn = document.getElementById('feed-btn');
@@ -1525,8 +1520,12 @@
         hudMood.style.color = moodColor;
       }
 
+      let lastHintText = '';
       function showHint(text, duration = 3400) {
-        hintBanner.textContent = text;
+        if (text !== lastHintText) {
+          lastHintText = text;
+          hintBanner.textContent = text;
+        }
         hintBanner.style.opacity = '1';
         clearTimeout(state.hintTimeout);
         if (duration > 0) {
@@ -1560,15 +1559,25 @@
       /* ================= ROOM GEOMETRY ================= */
       let roomW = 380;
       let roomH = 500;
+      let roomDpr = 1;
+      let stageRect = { left: 0, top: 0, right: 380, bottom: 500, width: 380, height: 500 };
+      const bgCanvas = document.createElement('canvas');
+      const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+      let cachedBgKey = '';
 
       function resizeCanvas() {
         const rect = stageWrap.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        stageRect = rect;
+        roomDpr = Math.min(window.devicePixelRatio || 1, 2);
         roomW = Math.max(260, rect.width);
         roomH = Math.max(260, rect.height);
-        canvas.width = Math.round(roomW * dpr);
-        canvas.height = Math.round(roomH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        canvas.width = Math.round(roomW * roomDpr);
+        canvas.height = Math.round(roomH * roomDpr);
+        ctx.setTransform(roomDpr, 0, 0, roomDpr, 0, 0);
+        bgCanvas.width = canvas.width;
+        bgCanvas.height = canvas.height;
+        bgCtx.setTransform(roomDpr, 0, 0, roomDpr, 0, 0);
+        cachedBgKey = '';
       }
 
       function getBowlPos() { return { x: roomW * 0.80, y: roomH * 0.80 }; }
@@ -1714,6 +1723,7 @@
         state.dockDrag.curY = e.clientY;
         state.dockDrag.moved = false;
         state.dockDrag.overStage = false;
+        stageRect = stageWrap.getBoundingClientRect();
       }
 
       window.addEventListener('pointermove', (e) => {
@@ -1737,10 +1747,8 @@
           }
         }
         if (dd.moved) {
-          dragGhost.style.left = e.clientX + 'px';
-          dragGhost.style.top = e.clientY + 'px';
-          const rect = stageWrap.getBoundingClientRect();
-          dd.overStage = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+          dragGhost.style.transform = `translate3d(${e.clientX - 22}px, ${e.clientY - 48}px, 0)`;
+          dd.overStage = e.clientX >= stageRect.left && e.clientX <= stageRect.right && e.clientY >= stageRect.top && e.clientY <= stageRect.bottom;
         }
       });
 
@@ -1755,7 +1763,7 @@
         dd.overStage = false;
         dragGhost.classList.remove('active');
 
-        const rect = stageWrap.getBoundingClientRect();
+        const rect = stageRect;
         const inStage = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
 
         if (!wasDragged) {
@@ -1815,27 +1823,76 @@
         const nb = state.eggs.nightBlend;
         const nowSec = performance.now() / 1000;
 
-        // Warm striped parlor wallpaper (blends smoothly into cozy evening indigo-taupe!)
-        const wallGrad = ctx.createLinearGradient(0, 0, 0, horizon);
-        wallGrad.addColorStop(0, mixColor([253, 245, 233], [58, 54, 86], nb));
-        wallGrad.addColorStop(1, mixColor([245, 228, 205], [76, 68, 102], nb));
-        ctx.fillStyle = wallGrad;
-        ctx.fillRect(0, 0, roomW, horizon);
+        // Blit cached static room backdrop (wallpaper, wainscoting, floor, floorboards)
+        const qnb = Math.round(nb * 50) / 50;
+        const bgKey = `${roomW}x${roomH}_${qnb}`;
+        if (cachedBgKey !== bgKey) {
+          cachedBgKey = bgKey;
+          const b = bgCtx;
+          const wallGrad = b.createLinearGradient(0, 0, 0, horizon);
+          wallGrad.addColorStop(0, mixColor([253, 245, 233], [58, 54, 86], qnb));
+          wallGrad.addColorStop(1, mixColor([245, 228, 205], [76, 68, 102], qnb));
+          b.fillStyle = wallGrad;
+          b.fillRect(0, 0, roomW, horizon);
 
-        ctx.fillStyle = nb > 0.5 ? 'rgba(255, 255, 255, 0.04)' : 'rgba(232, 206, 176, 0.22)';
-        for (let sx = 0; sx < roomW; sx += 28) {
-          ctx.fillRect(sx, 0, 12, horizon - 30);
+          b.fillStyle = qnb > 0.5 ? 'rgba(255, 255, 255, 0.04)' : 'rgba(232, 206, 176, 0.22)';
+          for (let sx = 0; sx < roomW; sx += 28) {
+            b.fillRect(sx, 0, 12, horizon - 30);
+          }
+
+          b.fillStyle = mixColor([242, 228, 209], [84, 75, 104], qnb);
+          b.fillRect(0, horizon - 32, roomW, 32);
+          b.fillStyle = mixColor([222, 198, 170], [62, 54, 80], qnb);
+          b.fillRect(0, horizon - 35, roomW, 4);
+          b.fillStyle = mixColor([255, 249, 240], [110, 99, 134], qnb);
+          b.fillRect(0, horizon - 31, roomW, 2);
+          b.fillStyle = mixColor([212, 184, 152], [54, 47, 70], qnb);
+          b.fillRect(0, horizon - 3, roomW, 3);
+
+          const floorGrad = b.createLinearGradient(0, horizon, 0, roomH);
+          floorGrad.addColorStop(0, mixColor([223, 182, 137], [92, 74, 88], qnb));
+          floorGrad.addColorStop(0.55, mixColor([210, 162, 115], [78, 62, 76], qnb));
+          floorGrad.addColorStop(1, mixColor([195, 143, 96], [66, 52, 66], qnb));
+          b.fillStyle = floorGrad;
+          b.fillRect(0, horizon, roomW, roomH - horizon);
+
+          b.strokeStyle = qnb > 0.5 ? 'rgba(20, 14, 28, 0.25)' : 'rgba(130, 80, 38, 0.16)';
+          b.lineWidth = 1.5;
+          for (let i = 1; i <= 6; i++) {
+            const py = horizon + ((roomH - horizon) * i) / 7;
+            b.beginPath();
+            b.moveTo(0, py);
+            b.lineTo(roomW, py);
+            b.stroke();
+          }
+
+          // Braided rug baked into backdrop
+          const rugX = roomW * 0.5;
+          const rugY = roomH * 0.76;
+          const rugRX = Math.min(168, roomW * 0.43);
+          const rugRY = Math.min(64, roomH * 0.145);
+          b.fillStyle = 'rgba(40, 24, 16, 0.12)';
+          b.beginPath();
+          b.ellipse(rugX, rugY + 3, rugRX + 2, rugRY + 2, 0, 0, Math.PI * 2);
+          b.fill();
+          b.fillStyle = mixColor([246, 232, 215], [148, 134, 146], qnb);
+          b.beginPath();
+          b.ellipse(rugX, rugY, rugRX, rugRY, 0, 0, Math.PI * 2);
+          b.fill();
+          b.strokeStyle = mixColor([223, 149, 115], [156, 98, 92], qnb);
+          b.lineWidth = 6;
+          b.beginPath();
+          b.ellipse(rugX, rugY, rugRX - 9, rugRY - 6, 0, 0, Math.PI * 2);
+          b.stroke();
+          b.strokeStyle = mixColor([137, 185, 173], [88, 128, 130], qnb);
+          b.lineWidth = 3;
+          b.setLineDash([7, 5]);
+          b.beginPath();
+          b.ellipse(rugX, rugY, rugRX - 20, rugRY - 13, 0, 0, Math.PI * 2);
+          b.stroke();
+          b.setLineDash([]);
         }
-
-        // Cream wainscoting
-        ctx.fillStyle = mixColor([242, 228, 209], [84, 75, 104], nb);
-        ctx.fillRect(0, horizon - 32, roomW, 32);
-        ctx.fillStyle = mixColor([222, 198, 170], [62, 54, 80], nb);
-        ctx.fillRect(0, horizon - 35, roomW, 4);
-        ctx.fillStyle = mixColor([255, 249, 240], [110, 99, 134], nb);
-        ctx.fillRect(0, horizon - 31, roomW, 2);
-        ctx.fillStyle = mixColor([212, 184, 152], [54, 47, 70], nb);
-        ctx.fillRect(0, horizon - 3, roomW, 3);
+        ctx.drawImage(bgCanvas, 0, 0, roomW, roomH);
 
         // Framed Paw-Print Painting (Easter Egg: tap to watch pawprints walk across!)
         const fr = getFrameRect();
@@ -1991,23 +2048,7 @@
         ctx.fillStyle = mixColor([222, 201, 176], [76, 68, 96], nb);
         ctx.fillRect(wr.x - 8, wr.y + wr.h + 6, wr.w + 16, 3);
 
-        // Hardwood floor
-        const floorGrad = ctx.createLinearGradient(0, horizon, 0, roomH);
-        floorGrad.addColorStop(0, mixColor([223, 182, 137], [92, 74, 88], nb));
-        floorGrad.addColorStop(0.55, mixColor([210, 162, 115], [78, 62, 76], nb));
-        floorGrad.addColorStop(1, mixColor([195, 143, 96], [66, 52, 66], nb));
-        ctx.fillStyle = floorGrad;
-        ctx.fillRect(0, horizon, roomW, roomH - horizon);
 
-        ctx.strokeStyle = nb > 0.5 ? 'rgba(20, 14, 28, 0.25)' : 'rgba(130, 80, 38, 0.16)';
-        ctx.lineWidth = 1.5;
-        for (let i = 1; i <= 6; i++) {
-          const py = horizon + ((roomH - horizon) * i) / 7;
-          ctx.beginPath();
-          ctx.moveTo(0, py);
-          ctx.lineTo(roomW, py);
-          ctx.stroke();
-        }
 
         // Sunbeam / Moonbeam cast onto floor
         ctx.save();
@@ -2199,37 +2240,12 @@
           ctx.restore();
         }
 
-        // Braided Cozy Oval Rug
-        const rugX = roomW * 0.5;
-        const rugY = roomH * 0.76;
-        const rugRX = Math.min(168, roomW * 0.43);
-        const rugRY = Math.min(64, roomH * 0.145);
-        ctx.fillStyle = 'rgba(40, 24, 16, 0.12)';
-        ctx.beginPath();
-        ctx.ellipse(rugX, rugY + 3, rugRX + 2, rugRY + 2, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = mixColor([246, 232, 215], [148, 134, 146], nb);
-        ctx.beginPath();
-        ctx.ellipse(rugX, rugY, rugRX, rugRY, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = mixColor([223, 149, 115], [156, 98, 92], nb);
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.ellipse(rugX, rugY, rugRX - 9, rugRY - 6, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = mixColor([137, 185, 173], [88, 128, 130], nb);
-        ctx.lineWidth = 3;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.ellipse(rugX, rugY, rugRX - 20, rugRY - 13, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
+
 
         // Soft landing ring when dragging a Treat over the room
         if (state.dockDrag.active && state.dockDrag.moved && state.dockDrag.type === 'treat' && state.dockDrag.overStage) {
-          const rect = stageWrap.getBoundingClientRect();
-          const tx = clamp(state.dockDrag.curX - rect.left, roomW * 0.14, roomW * 0.86);
-          const ty = clamp(state.dockDrag.curY - rect.top, roomH * 0.60, roomH * 0.86);
+          const tx = clamp(state.dockDrag.curX - stageRect.left, roomW * 0.14, roomW * 0.86);
+          const ty = clamp(state.dockDrag.curY - stageRect.top, roomH * 0.60, roomH * 0.86);
           ctx.save();
           ctx.strokeStyle = 'rgba(230, 103, 123, 0.78)';
           ctx.lineWidth = 3;
@@ -3220,11 +3236,13 @@
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
-        if (state.started) {
-          updateSimulation(dt);
-          renderRoom();
-        } else {
-          updatePickerPreview(dt);
+        if (document.visibilityState !== 'hidden') {
+          if (state.started) {
+            updateSimulation(dt);
+            renderRoom();
+          } else {
+            updatePickerPreview(dt);
+          }
         }
         requestAnimationFrame(step);
       }
@@ -3274,9 +3292,8 @@
         let focusX = cat.x + cat.facing * 0.2;
         let focusY = cat.y;
         if (state.dockDrag.active && state.dockDrag.moved && state.dockDrag.overStage) {
-          const rect = stageWrap.getBoundingClientRect();
-          focusX = (state.dockDrag.curX - rect.left) / roomW;
-          focusY = (state.dockDrag.curY - rect.top) / roomH;
+          focusX = (state.dockDrag.curX - stageRect.left) / roomW;
+          focusY = (state.dockDrag.curY - stageRect.top) / roomH;
         } else if (state.activeToy) {
           focusX = state.activeToy === 'feather' ? state.toyObj.fx : state.toyObj.x;
           focusY = state.activeToy === 'feather' ? state.toyObj.fy : state.toyObj.y;
@@ -3567,7 +3584,6 @@
       }
 
       function renderRoom() {
-        ctx.clearRect(0, 0, roomW, roomH);
         drawRoom();
         drawTreats();
 
@@ -3599,8 +3615,7 @@
 
       /* ================= STAGE TOUCH & POINTER CONTROLS ================= */
       function getCanvasCoords(e) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        return { x: e.clientX - stageRect.left, y: e.clientY - stageRect.top };
       }
 
       function isNearCat(px, py) {
