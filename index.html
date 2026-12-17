@@ -1,0 +1,3884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#fdf6ec" />
+  <title>Purrfect Pal — Cozy Virtual Cat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #fcf4e8;
+      --surface: #fffdf9;
+      --ink: #3c2927;
+      --ink-soft: #7b635e;
+      --border: #eadbc8;
+      --rose: #e6677b;
+      --rose-deep: #bf4458;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #efe3d2;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-cream);
+      box-shadow: 0 0 48px rgba(60, 41, 39, 0.14);
+      overflow: hidden;
+    }
+
+    /* ================= SELECTION SCREEN ================= */
+    #select-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 50% 0%, #fffaf2 0%, #f7e6d1 100%);
+      display: flex;
+      flex-direction: column;
+      padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    #select-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.97);
+    }
+
+    .select-header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff5e8;
+      border: 1.5px solid #ebd7be;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #9c5b34;
+      margin-bottom: 6px;
+      box-shadow: 0 2px 6px rgba(90, 56, 35, 0.06);
+    }
+
+    .select-header h1 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: #462c28;
+      letter-spacing: -0.4px;
+    }
+
+    .select-header p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 11px;
+      margin-bottom: 14px;
+    }
+
+    .cat-card {
+      position: relative;
+      background: var(--surface);
+      border: 3px solid var(--border);
+      border-radius: 22px;
+      padding: 6px 8px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      box-shadow: 0 5px 14px rgba(84, 53, 35, 0.07);
+    }
+
+    .cat-card:active {
+      transform: scale(0.96);
+    }
+
+    .cat-card.selected {
+      border-color: var(--rose);
+      background: #fff7f8;
+      box-shadow: 0 8px 20px rgba(230, 103, 123, 0.24);
+    }
+
+    .cat-card.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--rose);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(191, 68, 88, 0.35);
+    }
+
+    .cat-card canvas {
+      width: 116px;
+      height: 94px;
+      display: block;
+    }
+
+    .cat-card-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      margin-top: 1px;
+      color: var(--ink);
+    }
+
+    .cat-card-desc {
+      font-size: 12px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .name-box {
+      background: var(--surface);
+      border: 2.5px solid var(--border);
+      border-radius: 18px;
+      padding: 11px 15px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: inset 0 2px 4px rgba(84, 53, 35, 0.04);
+    }
+
+    .name-box label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    .name-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 22px;
+      padding: 16px 20px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+      background: linear-gradient(180deg, #f37d8f 0%, #df586d 100%);
+      box-shadow: 0 6px 0 var(--rose-deep), 0 12px 22px rgba(223, 88, 109, 0.28);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      margin-top: auto;
+    }
+
+    .primary-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--rose-deep), 0 5px 12px rgba(223, 88, 109, 0.25);
+    }
+
+    /* ================= TOP HUD ================= */
+    .top-hud {
+      background: linear-gradient(180deg, #fffdf9 0%, #fbf4ea 100%);
+      border-bottom: 2px solid var(--border);
+      padding: calc(10px + var(--safe-top)) 14px 11px;
+      z-index: 10;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(84, 53, 35, 0.06);
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .pet-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pet-name {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mood-pill {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #fdeee2;
+      color: #9b4f21;
+      white-space: nowrap;
+      border: 1.5px solid rgba(0, 0, 0, 0.05);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #e2d1bd;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #e2d1bd;
+    }
+
+    .meters-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    .meter-card {
+      background: var(--surface);
+      border-radius: 15px;
+      padding: 7px 9px 8px;
+      border: 1.5px solid #ebdcc9;
+      box-shadow: 0 2px 6px rgba(84, 53, 35, 0.04);
+      transition: transform 0.2s ease, border-color 0.25s ease;
+    }
+
+    .meter-card.pulse {
+      transform: scale(1.04);
+      border-color: #f0a462;
+    }
+
+    .meter-card.low {
+      border-color: #e6786b;
+      background: #fff4f1;
+      box-shadow: 0 0 0 2px rgba(230, 120, 107, 0.16);
+    }
+
+    .meter-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+
+    .meter-label-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .meter-pct {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 12px;
+      background: #ecdfd0;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1.5px 3px rgba(60, 41, 39, 0.12);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .meter-fill::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      right: 5px;
+      height: 3.5px;
+      background: rgba(255, 255, 255, 0.48);
+      border-radius: 999px;
+    }
+
+    .fill-food { background: linear-gradient(90deg, #f6ad5d, #e77b34); }
+    .fill-play { background: linear-gradient(90deg, #62c7b7, #389a8b); }
+    .fill-love { background: linear-gradient(90deg, #f58a9c, #de546b); }
+
+    /* ================= PLAY STAGE ================= */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #room-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .hint-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 253, 249, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid #e9d9c6;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 5px 14px rgba(60, 41, 39, 0.10);
+      transition: opacity 0.3s ease;
+      max-width: calc(100% - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toy-active-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #4b3634 0%, #362523 100%);
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(38, 24, 22, 0.30);
+      display: none;
+      align-items: center;
+      gap: 7px;
+      z-index: 8;
+    }
+
+    .toy-active-pill:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    .toy-active-pill.visible {
+      display: inline-flex;
+    }
+
+    /* ================= BOTTOM DOCK ================= */
+    .bottom-dock {
+      background: linear-gradient(180deg, #fffdf9 0%, #f9f1e5 100%);
+      border-top: 2px solid var(--border);
+      padding: 11px 13px calc(13px + var(--safe-bottom));
+      flex-shrink: 0;
+      z-index: 10;
+      box-shadow: 0 -4px 16px rgba(84, 53, 35, 0.06);
+      touch-action: none;
+    }
+
+    .toy-drawer {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 11px;
+      padding-bottom: 11px;
+      border-bottom: 2px dashed #e9d9c7;
+    }
+
+    .toy-drawer.open {
+      display: grid;
+      animation: drawerPop 0.2s ease;
+    }
+
+    @keyframes drawerPop {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toy-chip {
+      border: 2px solid #cbe6e1;
+      background: linear-gradient(180deg, #f4fcfb 0%, #e5f6f3 100%);
+      border-radius: 16px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: grab;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: #245f57;
+      box-shadow: 0 3px 0 #b3d8d1;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+      touch-action: none;
+    }
+
+    .toy-chip.active {
+      background: linear-gradient(180deg, #56bdad 0%, #3d9d8f 100%);
+      border-color: #2f8578;
+      color: #fff;
+      box-shadow: 0 3px 0 #266c61;
+    }
+
+    .toy-chip:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #b3d8d1;
+    }
+
+    .toy-chip span.emoji {
+      font-size: 24px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .toy-chip span:not(.emoji) {
+      pointer-events: none;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 20px;
+      padding: 11px 6px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: grab;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      touch-action: none;
+    }
+
+    .action-btn .btn-icon {
+      font-size: 26px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .action-btn span {
+      pointer-events: none;
+    }
+
+    .action-sub {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.72;
+      margin-top: -2px;
+    }
+
+    .btn-feed {
+      background: linear-gradient(180deg, #ffebd6 0%, #fad3ab 100%);
+      color: #793810;
+      box-shadow: 0 5px 0 #dfa978, 0 6px 12px rgba(223, 169, 120, 0.25);
+    }
+    .btn-feed:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #dfa978;
+    }
+
+    .btn-treat {
+      background: linear-gradient(180deg, #ffe4e9 0%, #fac5d0 100%);
+      color: #7d2335;
+      box-shadow: 0 5px 0 #de92a1, 0 6px 12px rgba(222, 146, 161, 0.25);
+    }
+    .btn-treat:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #de92a1;
+    }
+
+    .btn-toys {
+      background: linear-gradient(180deg, #ddf6f1 0%, #bae7df 100%);
+      color: #1c5850;
+      box-shadow: 0 5px 0 #8ac5bb, 0 6px 12px rgba(138, 197, 187, 0.25);
+      cursor: pointer;
+    }
+    .btn-toys:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #8ac5bb;
+    }
+    .btn-toys.open {
+      background: linear-gradient(180deg, #5cc4b4 0%, #3f9f91 100%);
+      color: #ffffff;
+      box-shadow: 0 5px 0 #2b776c;
+    }
+
+    /* ================= FLOATING DRAG GHOST ================= */
+    #drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 60;
+      pointer-events: none;
+      display: none;
+      transform: translate(-50%, -110%);
+      font-size: 44px;
+      line-height: 1;
+      filter: drop-shadow(0 10px 14px rgba(60, 41, 39, 0.28));
+      transition: transform 0.08s ease;
+    }
+
+    #drag-ghost.active {
+      display: block;
+    }
+
+    /* ================= MODAL ================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(60, 41, 39, 0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: 26px;
+      padding: 24px 20px 20px;
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(60, 41, 39, 0.22);
+      border: 2.5px solid var(--border);
+    }
+
+    .modal-card h2 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 23px;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    .modal-card p {
+      font-size: 15px;
+      color: var(--ink-soft);
+      margin: 0 0 20px;
+      line-height: 1.45;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-btns button {
+      flex: 1;
+      border: none;
+      border-radius: 16px;
+      padding: 13px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #efe5d9;
+      color: var(--ink);
+      box-shadow: 0 3px 0 #d8cab9;
+    }
+
+    .btn-confirm {
+      background: linear-gradient(180deg, #f37d8f 0%, #df586d 100%);
+      color: #fff;
+      box-shadow: 0 3px 0 var(--rose-deep);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- CAT SELECTION SCREEN -->
+    <section id="select-screen" aria-label="Choose Your Cat">
+      <div class="select-header">
+        <div class="brand-badge">🐾 Cozy Virtual Kitty</div>
+        <h1>Purrfect Pal</h1>
+        <p>Pick your favorite cat to bring home</p>
+      </div>
+
+      <div class="cat-grid" id="cat-grid"></div>
+
+      <div class="name-box">
+        <label for="cat-name-input">Kitty's Name:</label>
+        <input id="cat-name-input" type="text" maxlength="16" value="Marmalade" placeholder="Enter a name" />
+      </div>
+
+      <button class="primary-btn" id="adopt-btn" type="button">Bring Kitty Home</button>
+    </section>
+
+    <!-- TOP HUD -->
+    <header class="top-hud">
+      <div class="hud-header">
+        <div class="pet-title-wrap">
+          <div class="pet-name" id="hud-name">Marmalade</div>
+          <div class="mood-pill" id="hud-mood">Happy</div>
+        </div>
+        <div class="hud-actions">
+          <button class="icon-btn" id="sound-btn" type="button" aria-label="Toggle Sound" title="Sound On">🔊</button>
+          <button class="icon-btn" id="switch-btn" type="button" aria-label="Choose Another Cat" title="Choose Another Cat">🐾</button>
+        </div>
+      </div>
+
+      <div class="meters-row">
+        <div class="meter-card" id="card-food">
+          <div class="meter-label-row">
+            <span class="meter-label-left">🥣 Food</span>
+            <span class="meter-pct" id="val-food">80%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill fill-food" id="bar-food" style="width: 80%;"></div>
+          </div>
+        </div>
+
+        <div class="meter-card" id="card-play">
+          <div class="meter-label-row">
+            <span class="meter-label-left">🧶 Play</span>
+            <span class="meter-pct" id="val-play">75%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill fill-play" id="bar-play" style="width: 75%;"></div>
+          </div>
+        </div>
+
+        <div class="meter-card" id="card-love">
+          <div class="meter-label-row">
+            <span class="meter-label-left">💖 Love</span>
+            <span class="meter-pct" id="val-love">85%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill fill-love" id="bar-love" style="width: 85%;"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- PLAYABLE LIVING ROOM STAGE -->
+    <main class="stage-wrap" id="stage-wrap">
+      <canvas id="room-canvas"></canvas>
+      <div class="hint-banner" id="hint-banner">Rub kitty for pets — drag food, treats &amp; toys!</div>
+      <button class="toy-active-pill" id="put-away-toy-btn" type="button">✕ Put Toy Away</button>
+    </main>
+
+    <!-- BOTTOM ACTION DOCK -->
+    <footer class="bottom-dock">
+      <div class="toy-drawer" id="toy-drawer">
+        <button class="toy-chip" data-toy="yarn" type="button">
+          <span class="emoji">🧶</span>
+          <span>Yarn Ball</span>
+        </button>
+        <button class="toy-chip" data-toy="feather" type="button">
+          <span class="emoji">🪶</span>
+          <span>Feather Wand</span>
+        </button>
+        <button class="toy-chip" data-toy="mouse" type="button">
+          <span class="emoji">🐭</span>
+          <span>Toy Mouse</span>
+        </button>
+      </div>
+
+      <div class="action-grid">
+        <button class="action-btn btn-feed" id="feed-btn" type="button">
+          <span class="btn-icon">🥣</span>
+          <span>Feed</span>
+          <span class="action-sub">Drag to Bowl</span>
+        </button>
+        <button class="action-btn btn-treat" id="treat-btn" type="button">
+          <span class="btn-icon">🐟</span>
+          <span>Treat</span>
+          <span class="action-sub">Drag to Rug</span>
+        </button>
+        <button class="action-btn btn-toys" id="toys-btn" type="button">
+          <span class="btn-icon">🧶</span>
+          <span>Toys</span>
+          <span class="action-sub">Open &amp; Drag</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- SWITCH CAT CONFIRMATION MODAL -->
+    <div class="modal-backdrop" id="switch-modal">
+      <div class="modal-card">
+        <h2>Pick a New Kitty?</h2>
+        <p>You can choose a different cat breed and color anytime.</p>
+        <div class="modal-btns">
+          <button class="btn-cancel" id="cancel-switch-btn" type="button">Stay</button>
+          <button class="btn-confirm" id="confirm-switch-btn" type="button">Choose Cat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING DRAG GHOST -->
+  <div id="drag-ghost" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ================= CAT BREEDS & CARTOON PALETTES ================= */
+      const CAT_TYPES = [
+        {
+          id: 'ginger',
+          label: 'Ginger Tabby',
+          desc: 'Plump & cozy',
+          defaultName: 'Marmalade',
+          body: '#f6a14c',
+          shade: '#df802c',
+          belly: '#fff4e3',
+          stripes: '#c95d18',
+          earsInner: '#f9b3c0',
+          nose: '#eb7285',
+          eyes: '#49a356',
+          paws: '#fff7eb',
+          ink: '#543322',
+          pattern: 'tabby',
+          // Proportions: classic round chubby chonk
+          bodyLen: 1.02,
+          bodyHeight: 1.14,
+          legLen: 0.94,
+          headWide: 1.04,
+          headTall: 1.02,
+          earHeight: 1.0,
+          earWidth: 1.0,
+          tailLen: 1.0,
+          tailWidth: 1.08,
+          furStyle: 'medium',
+          neckRuff: false
+        },
+        {
+          id: 'tuxedo',
+          label: 'Tuxedo',
+          desc: 'Long & dapper',
+          defaultName: 'Boots',
+          body: '#3b3e4a',
+          shade: '#2a2c36',
+          belly: '#ffffff',
+          stripes: '#22242c',
+          earsInner: '#f4aebc',
+          nose: '#f08698',
+          eyes: '#f0be43',
+          paws: '#ffffff',
+          ink: '#201e26',
+          pattern: 'tuxedo',
+          // Proportions: long, sleek & tall-legged
+          bodyLen: 1.24,
+          bodyHeight: 0.88,
+          legLen: 1.16,
+          headWide: 0.94,
+          headTall: 0.98,
+          earHeight: 1.14,
+          earWidth: 0.96,
+          tailLen: 1.16,
+          tailWidth: 0.84,
+          furStyle: 'short',
+          neckRuff: false
+        },
+        {
+          id: 'calico',
+          label: 'Calico',
+          desc: 'Petite & bouncy',
+          defaultName: 'Patches',
+          body: '#fffaf2',
+          shade: '#eee1d0',
+          belly: '#ffffff',
+          patch1: '#f08a38',
+          patch2: '#483b38',
+          earsInner: '#f9b3c0',
+          nose: '#ec7c8e',
+          eyes: '#56a862',
+          paws: '#ffffff',
+          ink: '#57433a',
+          pattern: 'calico',
+          // Proportions: petite, compact, short-legged cutie
+          bodyLen: 0.84,
+          bodyHeight: 1.0,
+          legLen: 0.74,
+          headWide: 1.06,
+          headTall: 1.04,
+          earHeight: 1.08,
+          earWidth: 1.05,
+          tailLen: 0.72,
+          tailWidth: 1.05,
+          furStyle: 'medium',
+          neckRuff: false
+        },
+        {
+          id: 'siamese',
+          label: 'Siamese',
+          desc: 'Sleek & regal',
+          defaultName: 'Mochi',
+          body: '#f7e9d7',
+          shade: '#e5cfb4',
+          belly: '#fdf6ec',
+          points: '#5e4338',
+          earsInner: '#dba0a2',
+          nose: '#4a332a',
+          eyes: '#4bb2ee',
+          paws: '#5e4338',
+          ink: '#4d352c',
+          pattern: 'siamese',
+          // Proportions: slender, elongated, tall pointed ears & whip tail
+          bodyLen: 1.20,
+          bodyHeight: 0.80,
+          legLen: 1.22,
+          headWide: 0.86,
+          headTall: 1.04,
+          earHeight: 1.36,
+          earWidth: 1.10,
+          tailLen: 1.20,
+          tailWidth: 0.68,
+          furStyle: 'short',
+          neckRuff: false
+        },
+        {
+          id: 'blue',
+          label: 'Silver Blue',
+          desc: 'Stocky & plush',
+          defaultName: 'Smokey',
+          body: '#93a4b4',
+          shade: '#768798',
+          belly: '#d6dfe8',
+          stripes: '#68798a',
+          earsInner: '#eeb1be',
+          nose: '#596573',
+          eyes: '#5ec26c',
+          paws: '#b4c2cf',
+          ink: '#3f4b57',
+          pattern: 'solid',
+          // Proportions: stout teddy-bear British Shorthair with round cheeks & small ears
+          bodyLen: 1.04,
+          bodyHeight: 1.22,
+          legLen: 0.84,
+          headWide: 1.16,
+          headTall: 1.06,
+          earHeight: 0.76,
+          earWidth: 0.92,
+          tailLen: 0.90,
+          tailWidth: 1.30,
+          furStyle: 'plush',
+          neckRuff: true
+        },
+        {
+          id: 'white',
+          label: 'Snowball',
+          desc: 'Long-haired cloud',
+          defaultName: 'Snowball',
+          body: '#ffffff',
+          shade: '#eae2da',
+          belly: '#fffafa',
+          stripes: '#ede5df',
+          earsInner: '#f9b7c4',
+          nose: '#f28b9c',
+          eyes: '#f0ac3c',
+          paws: '#ffffff',
+          ink: '#6d5e58',
+          pattern: 'solid',
+          // Proportions: ultra-fluffy Persian/Ragdoll cloud with billowing fur & huge plume tail
+          bodyLen: 1.06,
+          bodyHeight: 1.20,
+          legLen: 0.82,
+          headWide: 1.14,
+          headTall: 1.05,
+          earHeight: 0.82,
+          earWidth: 0.94,
+          tailLen: 1.05,
+          tailWidth: 1.62,
+          furStyle: 'long',
+          neckRuff: true
+        }
+      ];
+
+      /* ================= WARM WEB AUDIO ENGINE ================= */
+      const Sound = (() => {
+        let ctx = null;
+        let enabled = true;
+        let lastPurr = 0;
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(f1, f2, dur, type = 'sine', vol = 0.1) {
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, now);
+          if (f2 !== f1) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        function meow(pitchShift = 1) {
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const filter = c.createBiquadFilter();
+          const gain = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(490 * pitchShift, now);
+          osc.frequency.exponentialRampToValueAtTime(760 * pitchShift, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(450 * pitchShift, now + 0.36);
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1100 * pitchShift, now);
+          filter.Q.value = 1.6;
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        }
+
+        function purr() {
+          const nowMs = performance.now();
+          if (nowMs - lastPurr < 320) return;
+          lastPurr = nowMs;
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const lfo = c.createOscillator();
+          const lfoGain = c.createGain();
+          const filter = c.createBiquadFilter();
+          const gain = c.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(64, now);
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(25, now);
+          lfoGain.gain.setValueAtTime(16, now);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(210, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.09, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.33);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          lfo.start(now);
+          osc.start(now);
+          lfo.stop(now + 0.35);
+          osc.stop(now + 0.35);
+        }
+
+        function pourKibble() {
+          for (let i = 0; i < 6; i++) {
+            setTimeout(() => {
+              tone(540 + Math.random() * 220, 320, 0.045, 'triangle', 0.07);
+            }, i * 55);
+          }
+        }
+
+        function crunch() {
+          tone(250 + Math.random() * 50, 120, 0.07, 'square', 0.04);
+          setTimeout(() => tone(340, 170, 0.06, 'triangle', 0.055), 65);
+        }
+
+        function pop() { tone(440, 720, 0.085, 'sine', 0.095); }
+        function toyBell() { tone(1046, 1320, 0.13, 'sine', 0.065); }
+        function squeak() { tone(980, 1580, 0.09, 'sine', 0.07); }
+        function chime() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+            setTimeout(() => tone(n, n, 0.22, 'sine', 0.08), idx * 75);
+          });
+        }
+
+        function waterBloop() {
+          tone(360, 740, 0.11, 'sine', 0.09);
+          setTimeout(() => tone(520, 920, 0.09, 'sine', 0.06), 65);
+        }
+
+        function leafRustle() {
+          tone(180, 260, 0.07, 'triangle', 0.06);
+          setTimeout(() => tone(240, 170, 0.07, 'triangle', 0.05), 60);
+          setTimeout(() => meow(1.38), 180);
+        }
+
+        function nightChime(toNight) {
+          const seq = toNight ? [659.25, 523.25, 392.0] : [392.0, 523.25, 659.25];
+          seq.forEach((n, i) => setTimeout(() => tone(n, n, 0.2, 'sine', 0.075), i * 80));
+        }
+
+        function pawStep(i) {
+          const notes = [523.25, 587.33, 659.25, 783.99];
+          tone(notes[i % notes.length], notes[i % notes.length], 0.08, 'triangle', 0.06);
+        }
+
+        function pillowPoof() {
+          tone(220, 140, 0.12, 'sine', 0.08);
+          setTimeout(() => tone(300, 420, 0.1, 'sine', 0.05), 60);
+        }
+
+        return {
+          setEnabled(v) { enabled = v; },
+          meow, purr, pourKibble, crunch, pop, toyBell, squeak, chime,
+          waterBloop, leafRustle, nightChime, pawStep, pillowPoof
+        };
+      })();
+
+      /* ================= GAME STATE ================= */
+      const STORAGE_KEY = 'purrfect_pal_v3';
+      // Real-time decay rates (% per second): ~10%/hr Food, ~8.5%/hr Play, ~6.5%/hr Love
+      const DECAY_PER_SEC = {
+        food: 10 / 3600,
+        play: 8.5 / 3600,
+        love: 6.5 / 3600
+      };
+      const state = {
+        started: false,
+        catTypeId: 'ginger',
+        catName: 'Marmalade',
+        meters: { food: 78, play: 74, love: 82 },
+        lastSavedAt: Date.now(),
+        awayNotice: null,
+        soundOn: true,
+        bowlFood: 0,
+        kibbleDrops: [],
+        treats: [],
+        activeToy: null, // null | 'yarn' | 'feather' | 'mouse'
+        toyObj: {
+          x: 0.5, y: 0.72, vx: 0, vy: 0, angle: 0, grabbed: false,
+          handX: 0.5, handY: 0.45, fx: 0.5, fy: 0.62, fvx: 0, fvy: 0,
+          mouseTimer: 0
+        },
+        dockDrag: {
+          active: false,
+          type: null, // 'feed' | 'treat' | 'yarn' | 'feather' | 'mouse'
+          pointerId: null,
+          startX: 0,
+          startY: 0,
+          curX: 0,
+          curY: 0,
+          moved: false,
+          overStage: false
+        },
+        particles: [],
+        purrRings: [],
+        clouds: [
+          { x: 0.15, y: 0.34, s: 1.0, v: 0.008 },
+          { x: 0.68, y: 0.24, s: 0.78, v: 0.005 }
+        ],
+        stars: [
+          { x: 0.18, y: 0.20, p: 0.2 }, { x: 0.36, y: 0.36, p: 1.4 },
+          { x: 0.54, y: 0.18, p: 2.6 }, { x: 0.84, y: 0.44, p: 0.9 },
+          { x: 0.26, y: 0.62, p: 3.1 }, { x: 0.66, y: 0.60, p: 4.2 }
+        ],
+        eggs: {
+          isNight: false,
+          nightBlend: 0, // smoothly lerps 0..1
+          paintingTimer: 0, // >0 while pawprints walk across frame
+          paintingStepSound: -1,
+          plantTimer: 0, // >0 while plant jiggles & hidden cat peeks out!
+          waterTimer: 0, // >0 while water bowl ripples & bubbles
+          bedTimer: 0    // >0 while cat cushion squishes & fluffs
+        },
+        dustMotes: [],
+        cat: {
+          x: 0.5,
+          y: 0.73,
+          targetX: 0.5,
+          targetY: 0.73,
+          facing: 1,
+          facingScale: 1,
+          lookX: 0,
+          lookY: 0,
+          mode: 'sitting',
+          modeTimer: 3,
+          walkPhase: 0,
+          breathPhase: 0,
+          tailPhase: 0,
+          earTwitch: 0,
+          blinkTimer: 2.5,
+          isBlinking: false,
+          happyEyesTimer: 0,
+          petIntensity: 0,
+          hopOffset: 0,
+          hopVel: 0,
+          eatTicks: 0,
+          swatTimer: 0,
+          zzzTimer: 0,
+          _afterWalk: null
+        },
+        pointer: {
+          down: false,
+          x: 0,
+          y: 0,
+          lastX: 0,
+          lastY: 0,
+          pettingCat: false
+        },
+        celebratedFull: false,
+        hintTimeout: null
+      };
+
+      /* ================= DOM REFS ================= */
+      const selectScreen = document.getElementById('select-screen');
+      const catGrid = document.getElementById('cat-grid');
+      const catNameInput = document.getElementById('cat-name-input');
+      const adoptBtn = document.getElementById('adopt-btn');
+      const hudName = document.getElementById('hud-name');
+      const hudMood = document.getElementById('hud-mood');
+      const soundBtn = document.getElementById('sound-btn');
+      const switchBtn = document.getElementById('switch-btn');
+      const switchModal = document.getElementById('switch-modal');
+      const cancelSwitchBtn = document.getElementById('cancel-switch-btn');
+      const confirmSwitchBtn = document.getElementById('confirm-switch-btn');
+      const barFood = document.getElementById('bar-food');
+      const barPlay = document.getElementById('bar-play');
+      const barLove = document.getElementById('bar-love');
+      const valFood = document.getElementById('val-food');
+      const valPlay = document.getElementById('val-play');
+      const valLove = document.getElementById('val-love');
+      const cardFood = document.getElementById('card-food');
+      const cardPlay = document.getElementById('card-play');
+      const cardLove = document.getElementById('card-love');
+      const stageWrap = document.getElementById('stage-wrap');
+      const canvas = document.getElementById('room-canvas');
+      const ctx = canvas.getContext('2d');
+      const hintBanner = document.getElementById('hint-banner');
+      const putAwayToyBtn = document.getElementById('put-away-toy-btn');
+      const feedBtn = document.getElementById('feed-btn');
+      const treatBtn = document.getElementById('treat-btn');
+      const toysBtn = document.getElementById('toys-btn');
+      const toyDrawer = document.getElementById('toy-drawer');
+      const toyChips = Array.from(document.querySelectorAll('.toy-chip'));
+      const dragGhost = document.getElementById('drag-ghost');
+
+      /* ================= HELPERS & PERSISTENCE ================= */
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function getCatPalette(id = state.catTypeId) {
+        return CAT_TYPES.find(c => c.id === id) || CAT_TYPES[0];
+      }
+
+      function pulseMeter(el) {
+        el.classList.remove('pulse');
+        void el.offsetWidth;
+        el.classList.add('pulse');
+        setTimeout(() => el.classList.remove('pulse'), 280);
+      }
+
+      function applyElapsedDecay(elapsedSec) {
+        if (!elapsedSec || elapsedSec <= 0) return;
+        // Cap single offline catch-up to 48h so math stays clean
+        const sec = Math.min(elapsedSec, 48 * 3600);
+        state.meters.food = clamp(state.meters.food - sec * DECAY_PER_SEC.food, 0, 100);
+        state.meters.play = clamp(state.meters.play - sec * DECAY_PER_SEC.play, 0, 100);
+        state.meters.love = clamp(state.meters.love - sec * DECAY_PER_SEC.love, 0, 100);
+      }
+
+      function formatAwayMessage(elapsedSec) {
+        if (elapsedSec < 900) return null; // Less than 15 minutes
+        const needs = [];
+        if (state.meters.food < 45) needs.push('kibble');
+        if (state.meters.play < 45) needs.push('playtime');
+        if (state.meters.love < 50) needs.push('pets');
+        if (needs.length > 0) {
+          return `Welcome back! ${state.catName} missed you & wants ${needs.join(' and ')}!`;
+        }
+        return `Welcome back! ${state.catName} is so happy to see you!`;
+      }
+
+      function saveState() {
+        state.lastSavedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            started: state.started,
+            catTypeId: state.catTypeId,
+            catName: state.catName,
+            meters: state.meters,
+            bowlFood: state.bowlFood,
+            isNight: state.eggs.isNight,
+            lastSavedAt: state.lastSavedAt,
+            soundOn: state.soundOn
+          }));
+        } catch (_) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.catTypeId && CAT_TYPES.some(c => c.id === parsed.catTypeId)) {
+            state.catTypeId = parsed.catTypeId;
+            state.catName = (parsed.catName || '').trim() || getCatPalette(parsed.catTypeId).defaultName;
+            if (parsed.meters) {
+              state.meters.food = clamp(Number.isFinite(Number(parsed.meters.food)) ? Number(parsed.meters.food) : 78, 0, 100);
+              state.meters.play = clamp(Number.isFinite(Number(parsed.meters.play)) ? Number(parsed.meters.play) : 74, 0, 100);
+              state.meters.love = clamp(Number.isFinite(Number(parsed.meters.love)) ? Number(parsed.meters.love) : 82, 0, 100);
+            }
+            if (typeof parsed.bowlFood === 'number') {
+              state.bowlFood = clamp(parsed.bowlFood, 0, 100);
+            }
+            if (typeof parsed.isNight === 'boolean') {
+              state.eggs.isNight = parsed.isNight;
+              state.eggs.nightBlend = parsed.isNight ? 1 : 0;
+            }
+            if (typeof parsed.soundOn === 'boolean') {
+              state.soundOn = parsed.soundOn;
+              Sound.setEnabled(state.soundOn);
+            }
+            if (parsed.started) state.started = true;
+            if (parsed.lastSavedAt && state.started) {
+              const elapsedSec = Math.max(0, (Date.now() - Number(parsed.lastSavedAt)) / 1000);
+              applyElapsedDecay(elapsedSec);
+              state.awayNotice = formatAwayMessage(elapsedSec);
+            }
+            state.lastSavedAt = Date.now();
+          }
+        } catch (_) {}
+      }
+
+      /* ================= SELECTION CARDS ================= */
+      function buildCatGrid() {
+        catGrid.innerHTML = '';
+        CAT_TYPES.forEach(cat => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'cat-card' + (cat.id === state.catTypeId ? ' selected' : '');
+          card.dataset.id = cat.id;
+
+          const miniCanvas = document.createElement('canvas');
+          miniCanvas.width = 232;
+          miniCanvas.height = 188;
+          const mctx = miniCanvas.getContext('2d');
+
+          const bgGrad = mctx.createRadialGradient(116, 110, 14, 116, 110, 82);
+          bgGrad.addColorStop(0, '#f7e7d3');
+          bgGrad.addColorStop(1, '#ecd6bc');
+          mctx.fillStyle = bgGrad;
+          mctx.beginPath();
+          mctx.ellipse(116, 116, 80, 52, 0, 0, Math.PI * 2);
+          mctx.fill();
+
+          drawCartoonCat(mctx, 112, 138, 0.88, cat, {
+            facing: 1,
+            mode: 'sitting',
+            walkPhase: 0,
+            breathPhase: 0.4,
+            tailPhase: 0.7,
+            isBlinking: false,
+            happyEyes: false,
+            swatTimer: 0,
+            petIntensity: 0,
+            lookX: 0.15,
+            lookY: 0,
+            earTwitch: 0,
+            hopOffset: 0,
+            wideEyes: false
+          });
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'cat-card-name';
+          nameEl.textContent = cat.label;
+
+          const descEl = document.createElement('div');
+          descEl.className = 'cat-card-desc';
+          descEl.textContent = cat.desc;
+
+          card.appendChild(miniCanvas);
+          card.appendChild(nameEl);
+          card.appendChild(descEl);
+
+          card.addEventListener('click', () => {
+            const prevDefault = getCatPalette(state.catTypeId).defaultName;
+            state.catTypeId = cat.id;
+            if (!catNameInput.value.trim() || catNameInput.value.trim() === prevDefault) {
+              catNameInput.value = cat.defaultName;
+            }
+            document.querySelectorAll('.cat-card').forEach(el => {
+              el.classList.toggle('selected', el.dataset.id === cat.id);
+            });
+            Sound.pop();
+          });
+
+          catGrid.appendChild(card);
+        });
+      }
+
+      let pickerAnimTime = 0;
+      function updatePickerPreview(dt) {
+        if (selectScreen.classList.contains('hidden')) return;
+        pickerAnimTime += dt;
+        const selectedCard = catGrid.querySelector('.cat-card.selected');
+        if (!selectedCard) return;
+        const miniCanvas = selectedCard.querySelector('canvas');
+        const cat = getCatPalette(selectedCard.dataset.id);
+        if (!miniCanvas || !cat) return;
+        const mctx = miniCanvas.getContext('2d');
+        mctx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+
+        const bgGrad = mctx.createRadialGradient(116, 110, 14, 116, 110, 82);
+        bgGrad.addColorStop(0, '#f7e7d3');
+        bgGrad.addColorStop(1, '#ecd6bc');
+        mctx.fillStyle = bgGrad;
+        mctx.beginPath();
+        mctx.ellipse(116, 116, 80, 52, 0, 0, Math.PI * 2);
+        mctx.fill();
+
+        const blink = (pickerAnimTime % 3.6) > 3.46;
+        drawCartoonCat(mctx, 112, 138, 0.88, cat, {
+          facing: 1,
+          facingScale: 1,
+          mode: 'sitting',
+          walkPhase: 0,
+          breathPhase: pickerAnimTime * 2.4,
+          tailPhase: pickerAnimTime * 2.1,
+          isBlinking: blink,
+          happyEyes: false,
+          swatTimer: 0,
+          petIntensity: 0,
+          lookX: 0.12,
+          lookY: 0,
+          earTwitch: (pickerAnimTime % 4.5) < 0.25 ? 1 : 0,
+          hopOffset: 0,
+          wideEyes: false
+        });
+      }
+
+      /* ================= HUD & FEEDBACK ================= */
+      function updateHUD() {
+        const f = Math.round(state.meters.food);
+        const p = Math.round(state.meters.play);
+        const l = Math.round(state.meters.love);
+
+        barFood.style.width = f + '%';
+        barPlay.style.width = p + '%';
+        barLove.style.width = l + '%';
+        valFood.textContent = f + '%';
+        valPlay.textContent = p + '%';
+        valLove.textContent = l + '%';
+
+        cardFood.classList.toggle('low', f < 30);
+        cardPlay.classList.toggle('low', p < 30);
+        cardLove.classList.toggle('low', l < 30);
+
+        hudName.textContent = state.catName;
+        soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+        soundBtn.title = state.soundOn ? 'Sound On' : 'Sound Off';
+
+        let mood = 'Happy';
+        let moodBg = '#fdeee2';
+        let moodColor = '#9b4f21';
+
+        if (state.cat.mode === 'petting') {
+          mood = 'Purring!'; moodBg = '#ffe4ea'; moodColor = '#a82843';
+        } else if (state.cat.mode === 'eating') {
+          mood = 'Yum!'; moodBg = '#ffedd6'; moodColor = '#9c4b11';
+        } else if (state.cat.mode === 'chasing' || state.cat.mode === 'wiggle') {
+          mood = 'Playful!'; moodBg = '#dcf4ef'; moodColor = '#1b6359';
+        } else if (state.cat.mode === 'napping') {
+          mood = 'Cozy Nap'; moodBg = '#ece9fa'; moodColor = '#4f467a';
+        } else if (state.cat.mode === 'grooming') {
+          mood = 'Grooming'; moodBg = '#f2eef7'; moodColor = '#5d4d73';
+        } else if (f < 15) {
+          mood = 'Very Hungry'; moodBg = '#ffd9c7'; moodColor = '#9e2a0c';
+        } else if (f < 40) {
+          mood = 'Hungry'; moodBg = '#ffe5d6'; moodColor = '#a83a12';
+        } else if (p < 35) {
+          mood = 'Wants Play'; moodBg = '#e0f1f8'; moodColor = '#215c78';
+        } else if (l < 40) {
+          mood = 'Missed You!'; moodBg = '#ffe6ec'; moodColor = '#9e2e47';
+        } else if (f >= 92 && p >= 92 && l >= 92) {
+          mood = 'So Loved!'; moodBg = '#fff1c9'; moodColor = '#8a5f08';
+        }
+
+        hudMood.textContent = mood;
+        hudMood.style.background = moodBg;
+        hudMood.style.color = moodColor;
+      }
+
+      function showHint(text, duration = 3400) {
+        hintBanner.textContent = text;
+        hintBanner.style.opacity = '1';
+        clearTimeout(state.hintTimeout);
+        if (duration > 0) {
+          state.hintTimeout = setTimeout(() => {
+            hintBanner.style.opacity = '0.82';
+          }, duration);
+        }
+      }
+
+      function spawnParticles(x, y, type, count = 5) {
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+          const speed = 34 + Math.random() * 58;
+          state.particles.push({
+            x: x + (Math.random() - 0.5) * 28,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 18,
+            life: 0,
+            maxLife: 0.85 + Math.random() * 0.55,
+            size: 13 + Math.random() * 8,
+            type
+          });
+        }
+      }
+
+      function spawnPurrRing(x, y) {
+        state.purrRings.push({ x, y, r: 16, life: 0, maxLife: 0.7 });
+      }
+
+      /* ================= ROOM GEOMETRY ================= */
+      let roomW = 380;
+      let roomH = 500;
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        roomW = Math.max(260, rect.width);
+        roomH = Math.max(260, rect.height);
+        canvas.width = Math.round(roomW * dpr);
+        canvas.height = Math.round(roomH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getBowlPos() { return { x: roomW * 0.80, y: roomH * 0.80 }; }
+      function getWaterBowlPos() { return { x: roomW * 0.68, y: roomH * 0.82 }; }
+      function getBedPos() { return { x: roomW * 0.22, y: roomH * 0.73 }; }
+      function getWindowRect() {
+        const horizon = roomH * 0.54;
+        const w = Math.min(174, roomW * 0.44);
+        const h = Math.min(156, horizon * 0.66);
+        return { x: roomW * 0.5 - w * 0.5, y: horizon * 0.13, w, h };
+      }
+      function getFrameRect() {
+        const horizon = roomH * 0.54;
+        return { x: Math.max(16, roomW * 0.11), y: horizon * 0.25, w: 48, h: 56 };
+      }
+      function getPlantPos() {
+        return { x: roomW * 0.87, y: roomH * 0.54 + 16 };
+      }
+      function getCatScreenPos() { return { x: state.cat.x * roomW, y: state.cat.y * roomH }; }
+
+      /* ================= PLAYER ACTIONS (TAP OR DRAG) ================= */
+      function feedCat(dropX = null, dropY = null) {
+        closeToyDrawer();
+        if (state.activeToy) setActiveToy(null);
+        state.bowlFood = 100;
+        Sound.pourKibble();
+        const bowl = getBowlPos();
+        const startX = dropX !== null ? dropX : bowl.x;
+        const startY = dropY !== null ? Math.min(dropY, bowl.y - 45) : bowl.y - 80;
+        for (let i = 0; i < 12; i++) {
+          state.kibbleDrops.push({
+            x: lerp(startX, bowl.x, 0.45) + (Math.random() - 0.5) * 20,
+            y: startY - Math.random() * 35,
+            vx: (bowl.x - startX) * 0.9 + (Math.random() - 0.5) * 30,
+            vy: 90 + Math.random() * 80,
+            targetY: bowl.y - 8
+          });
+        }
+        state.cat.mode = 'walking';
+        state.cat.targetX = 0.70;
+        state.cat.targetY = 0.79;
+        state.cat._afterWalk = 'eating';
+        state.cat.eatTicks = 0;
+        showHint(`${state.catName} trots over for fresh kibble!`);
+      }
+
+      function giveTreat(dropNormX = null, dropNormY = null) {
+        closeToyDrawer();
+        if (state.activeToy) setActiveToy(null);
+        const tx = dropNormX !== null
+          ? clamp(dropNormX, 0.16, 0.84)
+          : clamp(state.cat.x + (state.cat.x > 0.5 ? -0.19 : 0.19), 0.22, 0.78);
+        const ty = dropNormY !== null
+          ? clamp(dropNormY, 0.62, 0.85)
+          : clamp(state.cat.y + 0.03, 0.64, 0.84);
+
+        state.treats.push({
+          x: tx,
+          y: ty,
+          startX: dropNormX !== null ? tx : 0.5,
+          startY: dropNormY !== null ? Math.max(0.35, ty - 0.12) : 0.96,
+          progress: dropNormX !== null ? 0.45 : 0,
+          eaten: false
+        });
+        Sound.pop();
+        state.cat.mode = 'walking';
+        state.cat.targetX = clamp(tx + (state.cat.x > tx ? 0.07 : -0.07), 0.16, 0.84);
+        state.cat.targetY = ty;
+        state.cat._afterWalk = 'eat_treat';
+        showHint(`Yummy salmon treat for ${state.catName}!`);
+      }
+
+      function setActiveToy(toyId, dropNormX = null, dropNormY = null) {
+        state.activeToy = toyId;
+        toyChips.forEach(chip => {
+          chip.classList.toggle('active', chip.dataset.toy === toyId);
+        });
+        putAwayToyBtn.classList.toggle('visible', Boolean(toyId));
+
+        if (toyId) {
+          const sx = dropNormX !== null ? clamp(dropNormX, 0.14, 0.86) : clamp(state.cat.x > 0.5 ? 0.28 : 0.72, 0.2, 0.8);
+          const sy = dropNormY !== null ? clamp(dropNormY, 0.45, 0.82) : 0.74;
+          state.toyObj.x = sx;
+          state.toyObj.y = sy;
+          state.toyObj.vx = dropNormX !== null ? (Math.random() - 0.5) * 0.12 : (Math.random() > 0.5 ? 1 : -1) * 0.22;
+          state.toyObj.vy = dropNormX !== null ? -0.08 : -0.14;
+          state.toyObj.grabbed = false;
+          state.toyObj.handX = sx;
+          state.toyObj.handY = clamp(sy - 0.14, 0.28, 0.62);
+          state.toyObj.fx = sx;
+          state.toyObj.fy = clamp(sy, 0.48, 0.80);
+          state.toyObj.fvx = 0;
+          state.toyObj.fvy = 0;
+          state.toyObj.mouseTimer = 1.1;
+
+          Sound.toyBell();
+          state.cat.mode = 'chasing';
+          if (toyId === 'feather') {
+            showHint('Drag your finger to dangle the feather wand!');
+          } else if (toyId === 'yarn') {
+            showHint('Tap or flick the yarn ball to roll it!');
+          } else {
+            showHint('Tap anywhere to scurry the toy mouse!');
+          }
+        } else {
+          if (['chasing', 'wiggle'].includes(state.cat.mode)) {
+            state.cat.mode = 'sitting';
+            state.cat.modeTimer = 2;
+          }
+          showHint('Rub kitty for pets — drag food, treats & toys!');
+        }
+      }
+
+      function toggleToyDrawer() {
+        const open = !toyDrawer.classList.contains('open');
+        toyDrawer.classList.toggle('open', open);
+        toysBtn.classList.toggle('open', open);
+        Sound.pop();
+      }
+
+      function closeToyDrawer() {
+        toyDrawer.classList.remove('open');
+        toysBtn.classList.remove('open');
+      }
+
+      /* ================= DOCK DRAG-AND-DROP SYSTEM ================= */
+      const DRAG_ICONS = {
+        feed: '🥣',
+        treat: '🐟',
+        yarn: '🧶',
+        feather: '🪶',
+        mouse: '🐭'
+      };
+
+      function startDockDrag(type, e) {
+        e.preventDefault();
+        state.dockDrag.active = true;
+        state.dockDrag.type = type;
+        state.dockDrag.pointerId = e.pointerId;
+        state.dockDrag.startX = e.clientX;
+        state.dockDrag.startY = e.clientY;
+        state.dockDrag.curX = e.clientX;
+        state.dockDrag.curY = e.clientY;
+        state.dockDrag.moved = false;
+        state.dockDrag.overStage = false;
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        const dd = state.dockDrag;
+        if (!dd.active || e.pointerId !== dd.pointerId) return;
+        dd.curX = e.clientX;
+        dd.curY = e.clientY;
+        const dist = Math.hypot(e.clientX - dd.startX, e.clientY - dd.startY);
+        if (!dd.moved && dist > 10) {
+          dd.moved = true;
+          dragGhost.textContent = DRAG_ICONS[dd.type] || '🐾';
+          dragGhost.classList.add('active');
+          Sound.pop();
+          if (dd.type === 'feed') {
+            showHint('Drop over the food bowl to pour kibble!');
+          } else if (dd.type === 'treat') {
+            showHint('Drop anywhere on the rug for kitty!');
+          } else {
+            closeToyDrawer();
+            showHint('Drop onto the room to play!');
+          }
+        }
+        if (dd.moved) {
+          dragGhost.style.left = e.clientX + 'px';
+          dragGhost.style.top = e.clientY + 'px';
+          const rect = stageWrap.getBoundingClientRect();
+          dd.overStage = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        }
+      });
+
+      function finishDockDrag(e) {
+        const dd = state.dockDrag;
+        if (!dd.active || e.pointerId !== dd.pointerId) return;
+        const type = dd.type;
+        const wasDragged = dd.moved;
+        dd.active = false;
+        dd.type = null;
+        dd.pointerId = null;
+        dd.overStage = false;
+        dragGhost.classList.remove('active');
+
+        const rect = stageWrap.getBoundingClientRect();
+        const inStage = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+
+        if (!wasDragged) {
+          // Drag-and-drop only: gently guide user to drag onto the room
+          Sound.pop();
+          if (type === 'feed') {
+            showHint('Drag 🥣 up to the food bowl to feed!');
+          } else if (type === 'treat') {
+            showHint('Drag 🐟 up onto the rug for a treat!');
+          } else {
+            showHint('Drag the toy up onto the room to play!');
+          }
+          return;
+        }
+
+        // Dropped onto the living room stage!
+        if (inStage) {
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const nx = clamp(sx / roomW, 0.12, 0.88);
+          const ny = clamp(sy / roomH, 0.45, 0.85);
+
+          if (type === 'feed') {
+            feedCat(sx, sy);
+          } else if (type === 'treat') {
+            giveTreat(nx, ny);
+          } else {
+            closeToyDrawer();
+            setActiveToy(type, nx, ny);
+          }
+        }
+      }
+
+      window.addEventListener('pointerup', finishDockDrag);
+      window.addEventListener('pointercancel', finishDockDrag);
+
+      /* ================= ILLUSTRATED ROOM RENDERING ================= */
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      function mixColor(a, b, t) {
+        const r = Math.round(lerp(a[0], b[0], t));
+        const g = Math.round(lerp(a[1], b[1], t));
+        const bl = Math.round(lerp(a[2], b[2], t));
+        return `rgb(${r},${g},${bl})`;
+      }
+
+      function drawRoom() {
+        const horizon = roomH * 0.54;
+        const nb = state.eggs.nightBlend;
+        const nowSec = performance.now() / 1000;
+
+        // Warm striped parlor wallpaper (blends smoothly into cozy evening indigo-taupe!)
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+        wallGrad.addColorStop(0, mixColor([253, 245, 233], [58, 54, 86], nb));
+        wallGrad.addColorStop(1, mixColor([245, 228, 205], [76, 68, 102], nb));
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, roomW, horizon);
+
+        ctx.fillStyle = nb > 0.5 ? 'rgba(255, 255, 255, 0.04)' : 'rgba(232, 206, 176, 0.22)';
+        for (let sx = 0; sx < roomW; sx += 28) {
+          ctx.fillRect(sx, 0, 12, horizon - 30);
+        }
+
+        // Cream wainscoting
+        ctx.fillStyle = mixColor([242, 228, 209], [84, 75, 104], nb);
+        ctx.fillRect(0, horizon - 32, roomW, 32);
+        ctx.fillStyle = mixColor([222, 198, 170], [62, 54, 80], nb);
+        ctx.fillRect(0, horizon - 35, roomW, 4);
+        ctx.fillStyle = mixColor([255, 249, 240], [110, 99, 134], nb);
+        ctx.fillRect(0, horizon - 31, roomW, 2);
+        ctx.fillStyle = mixColor([212, 184, 152], [54, 47, 70], nb);
+        ctx.fillRect(0, horizon - 3, roomW, 3);
+
+        // Framed Paw-Print Painting (Easter Egg: tap to watch pawprints walk across!)
+        const fr = getFrameRect();
+        const pt = state.eggs.paintingTimer;
+        ctx.save();
+        ctx.translate(fr.x + fr.w / 2, fr.y + fr.h / 2);
+        if (pt > 0) {
+          ctx.rotate(Math.sin(pt * 18) * 0.08 * Math.min(1, pt));
+        }
+        ctx.translate(-fr.w / 2, -fr.h / 2);
+
+        ctx.fillStyle = 'rgba(40, 24, 16, 0.16)';
+        roundRect(ctx, 2, 3, fr.w, fr.h, 7);
+        ctx.fill();
+        ctx.fillStyle = mixColor([196, 143, 96], [136, 98, 72], nb);
+        roundRect(ctx, 0, 0, fr.w, fr.h, 7);
+        ctx.fill();
+        ctx.fillStyle = mixColor([255, 249, 241], [232, 224, 218], nb);
+        roundRect(ctx, 5, 5, fr.w - 10, fr.h - 10, 4);
+        ctx.fill();
+
+        if (pt > 0) {
+          // Animated walking pawprints stepping diagonally across the frame!
+          const prog = 1 - pt / 2.2;
+          const steps = [
+            { x: 13, y: 42, r: -0.35 },
+            { x: 23, y: 34, r: -0.25 },
+            { x: 20, y: 23, r: -0.35 },
+            { x: 31, y: 15, r: -0.20 }
+          ];
+          steps.forEach((st, idx) => {
+            const appearAt = idx * 0.20;
+            if (prog >= appearAt) {
+              const alpha = Math.min(1, (prog - appearAt) * 5) * Math.min(1, pt * 2);
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              ctx.translate(st.x, st.y);
+              ctx.rotate(st.r);
+              ctx.font = '11px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('🐾', 0, 4);
+              ctx.restore();
+            }
+          });
+        } else {
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🐾', fr.w / 2, fr.h / 2 + 6);
+        }
+        ctx.textAlign = 'left';
+        ctx.restore();
+
+        // Sunlit / Starlit Window (Easter Egg: tap sun/moon to toggle Day & Night!)
+        const wr = getWindowRect();
+        ctx.save();
+        roundRect(ctx, wr.x, wr.y, wr.w, wr.h, 14);
+        ctx.clip();
+        const skyGrad = ctx.createLinearGradient(0, wr.y, 0, wr.y + wr.h);
+        skyGrad.addColorStop(0, mixColor([168, 220, 245], [24, 34, 74], nb));
+        skyGrad.addColorStop(1, mixColor([220, 242, 251], [54, 66, 122], nb));
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(wr.x, wr.y, wr.w, wr.h);
+
+        // Twinkling stars at night
+        if (nb > 0.05) {
+          state.stars.forEach(st => {
+            const tw = 0.45 + 0.55 * Math.sin(nowSec * 3.2 + st.p);
+            ctx.fillStyle = `rgba(255, 248, 198, ${nb * tw})`;
+            ctx.beginPath();
+            ctx.arc(wr.x + st.x * wr.w, wr.y + st.y * wr.h, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        // Sun (day) & Crescent Moon (night)
+        const orbX = wr.x + wr.w * 0.76;
+        const orbY = wr.y + wr.h * 0.24;
+        if (nb < 0.95) {
+          ctx.save();
+          ctx.globalAlpha = 1 - nb;
+          // Sun glow & rays
+          ctx.fillStyle = 'rgba(255, 241, 170, 0.35)';
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 24 + Math.sin(nowSec * 2) * 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffe57f';
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (nb > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = nb;
+          ctx.fillStyle = 'rgba(255, 246, 200, 0.22)';
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 23, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff3b8';
+          ctx.beginPath();
+          ctx.arc(orbX, orbY, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = mixColor([168, 220, 245], [32, 43, 88], nb);
+          ctx.beginPath();
+          ctx.arc(orbX + 6, orbY - 3, 12.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Drifting clouds
+        ctx.fillStyle = nb > 0.5 ? 'rgba(180, 195, 235, 0.32)' : 'rgba(255, 255, 255, 0.88)';
+        state.clouds.forEach(cl => {
+          const cx = wr.x + cl.x * wr.w;
+          const cy = wr.y + cl.y * wr.h;
+          const s = cl.s;
+          ctx.beginPath();
+          ctx.arc(cx - 12 * s, cy + 2 * s, 11 * s, 0, Math.PI * 2);
+          ctx.arc(cx, cy - 2 * s, 15 * s, 0, Math.PI * 2);
+          ctx.arc(cx + 13 * s, cy + 2 * s, 10 * s, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Distant hills
+        ctx.fillStyle = mixColor([151, 199, 154], [46, 68, 84], nb);
+        ctx.beginPath();
+        ctx.arc(wr.x + wr.w * 0.25, wr.y + wr.h + 14, 52, Math.PI, 0);
+        ctx.arc(wr.x + wr.w * 0.78, wr.y + wr.h + 18, 56, Math.PI, 0);
+        ctx.fill();
+        ctx.restore();
+
+        // Window frame
+        ctx.strokeStyle = mixColor([255, 251, 244], [148, 138, 166], nb);
+        ctx.lineWidth = 8;
+        roundRect(ctx, wr.x, wr.y, wr.w, wr.h, 14);
+        ctx.stroke();
+        ctx.strokeStyle = mixColor([229, 213, 193], [84, 75, 106], nb);
+        ctx.lineWidth = 2;
+        roundRect(ctx, wr.x - 4, wr.y - 4, wr.w + 8, wr.h + 8, 16);
+        ctx.stroke();
+
+        ctx.strokeStyle = mixColor([255, 251, 244], [148, 138, 166], nb);
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(wr.x + wr.w / 2, wr.y);
+        ctx.lineTo(wr.x + wr.w / 2, wr.y + wr.h);
+        ctx.moveTo(wr.x, wr.y + wr.h * 0.54);
+        ctx.lineTo(wr.x + wr.w, wr.y + wr.h * 0.54);
+        ctx.stroke();
+
+        ctx.fillStyle = mixColor([255, 248, 238], [132, 122, 150], nb);
+        roundRect(ctx, wr.x - 10, wr.y + wr.h - 2, wr.w + 20, 10, 5);
+        ctx.fill();
+        ctx.fillStyle = mixColor([222, 201, 176], [76, 68, 96], nb);
+        ctx.fillRect(wr.x - 8, wr.y + wr.h + 6, wr.w + 16, 3);
+
+        // Hardwood floor
+        const floorGrad = ctx.createLinearGradient(0, horizon, 0, roomH);
+        floorGrad.addColorStop(0, mixColor([223, 182, 137], [92, 74, 88], nb));
+        floorGrad.addColorStop(0.55, mixColor([210, 162, 115], [78, 62, 76], nb));
+        floorGrad.addColorStop(1, mixColor([195, 143, 96], [66, 52, 66], nb));
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, horizon, roomW, roomH - horizon);
+
+        ctx.strokeStyle = nb > 0.5 ? 'rgba(20, 14, 28, 0.25)' : 'rgba(130, 80, 38, 0.16)';
+        ctx.lineWidth = 1.5;
+        for (let i = 1; i <= 6; i++) {
+          const py = horizon + ((roomH - horizon) * i) / 7;
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(roomW, py);
+          ctx.stroke();
+        }
+
+        // Sunbeam / Moonbeam cast onto floor
+        ctx.save();
+        const beamGrad = ctx.createLinearGradient(wr.x, wr.y + wr.h, wr.x + wr.w * 0.2, roomH * 0.88);
+        if (nb > 0.5) {
+          beamGrad.addColorStop(0, `rgba(195, 215, 255, ${0.22 * nb})`);
+          beamGrad.addColorStop(1, 'rgba(195, 215, 255, 0)');
+        } else {
+          beamGrad.addColorStop(0, `rgba(255, 246, 205, ${0.34 * (1 - nb)})`);
+          beamGrad.addColorStop(1, 'rgba(255, 246, 205, 0)');
+        }
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(wr.x + 6, wr.y + wr.h + 6);
+        ctx.lineTo(wr.x + wr.w - 6, wr.y + wr.h + 6);
+        ctx.lineTo(wr.x + wr.w + 64, roomH * 0.90);
+        ctx.lineTo(wr.x - 36, roomH * 0.90);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Potted Plant (Easter Egg: tap to jiggle leaves & reveal sneaky second kitten!)
+        const pl = getPlantPos();
+        const plt = state.eggs.plantTimer;
+        const jiggle = plt > 0 ? Math.sin(plt * 28) * 0.14 * Math.min(1, plt) : 0;
+
+        ctx.fillStyle = 'rgba(40, 24, 16, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(pl.x, pl.y + 6, 20, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Back leaves
+        const leafColors = nb > 0.5 ? ['#2f5e48', '#396e55', '#274f3c'] : ['#468c64', '#55a175', '#3e7d59'];
+        for (let i = -2; i <= 2; i++) {
+          ctx.save();
+          ctx.translate(pl.x, pl.y - 22);
+          ctx.rotate(i * 0.34 + jiggle * (i === 0 ? 0.6 : 1.1));
+          ctx.fillStyle = leafColors[Math.abs(i) % leafColors.length];
+          ctx.beginPath();
+          ctx.ellipse(0, -21, 8, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -4);
+          ctx.lineTo(0, -34);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Sneaky second kitten peeking out from the plant (with shoulders, wagging tail & paws on the pot rim!)
+        let plantPeek = 0;
+        if (plt > 0) {
+          const pNorm = 1 - plt / 2.6;
+          plantPeek = 1;
+          if (pNorm < 0.18) plantPeek = pNorm / 0.18;
+          else if (pNorm > 0.80) plantPeek = (1 - pNorm) / 0.20;
+          plantPeek = clamp(plantPeek, 0, 1);
+
+          // Little wagging tail curling out from behind the left side of the pot!
+          ctx.save();
+          const tailWag = Math.sin(plt * 10) * 5;
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#1f1c22';
+          ctx.lineWidth = 8.5;
+          ctx.beginPath();
+          ctx.moveTo(pl.x - 14, pl.y - 14);
+          ctx.quadraticCurveTo(pl.x - 28 - plantPeek * 6, pl.y - 22 + tailWag, pl.x - 24 - plantPeek * 8, pl.y - 36 + tailWag);
+          ctx.stroke();
+          ctx.strokeStyle = '#36323a';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(pl.x - 14, pl.y - 14);
+          ctx.quadraticCurveTo(pl.x - 28 - plantPeek * 6, pl.y - 22 + tailWag, pl.x - 24 - plantPeek * 8, pl.y - 36 + tailWag);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          const ky = pl.y - 20 - plantPeek * 21;
+          ctx.translate(pl.x, ky);
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+
+          // Fuzzy upper body / shoulders tucked inside the pot
+          ctx.fillStyle = '#36323a';
+          ctx.strokeStyle = '#1f1c22';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 13, 15, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Little white chest tuft
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(0, 12, 7, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ears
+          ctx.fillStyle = '#36323a';
+          ctx.beginPath();
+          ctx.moveTo(-11, -4); ctx.lineTo(-13, -17); ctx.lineTo(-3, -10); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(11, -4); ctx.lineTo(13, -17); ctx.lineTo(3, -10); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Inner ears
+          ctx.fillStyle = '#f3a6b5';
+          ctx.beginPath();
+          ctx.moveTo(-9.5, -5); ctx.lineTo(-11, -13); ctx.lineTo(-5, -8.5); ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(9.5, -5); ctx.lineTo(11, -13); ctx.lineTo(5, -8.5); ctx.closePath();
+          ctx.fill();
+
+          // Head
+          ctx.fillStyle = '#36323a';
+          ctx.beginPath();
+          ctx.ellipse(0, -1, 13.5, 11.5, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+
+          // Big curious golden eyes
+          const blinkNow = pNorm > 0.45 && pNorm < 0.53;
+          if (blinkNow) {
+            ctx.strokeStyle = '#f4c84c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-7, -2); ctx.lineTo(-2, -2);
+            ctx.moveTo(2, -2); ctx.lineTo(7, -2);
+            ctx.stroke();
+          } else {
+            [-4.8, 4.8].forEach(ex => {
+              ctx.fillStyle = '#f5ca4c';
+              ctx.beginPath();
+              ctx.arc(ex, -2, 3.3, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#1b171d';
+              ctx.beginPath();
+              ctx.arc(ex, -2, 1.8, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#fff';
+              ctx.beginPath();
+              ctx.arc(ex - 0.9, -3.1, 0.9, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+
+          // Tiny pink nose & cute :3 mouth
+          ctx.fillStyle = '#f28c9c';
+          ctx.beginPath();
+          ctx.arc(0, 2.2, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(-1.8, 4.4, 1.8, 0.1, Math.PI - 0.1);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(1.8, 4.4, 1.8, 0.1, Math.PI - 0.1);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Plant terracotta pot (drawn in front of peeking kitten's torso!)
+        ctx.fillStyle = mixColor([212, 116, 80], [148, 78, 62], nb);
+        ctx.beginPath();
+        ctx.moveTo(pl.x - 18, pl.y - 22);
+        ctx.lineTo(pl.x + 18, pl.y - 22);
+        ctx.lineTo(pl.x + 13, pl.y + 6);
+        ctx.lineTo(pl.x - 13, pl.y + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = mixColor([193, 95, 59], [128, 62, 48], nb);
+        roundRect(ctx, pl.x - 21, pl.y - 27, 42, 9, 4.5);
+        ctx.fill();
+
+        // Cute little white paws gripping the front rim of the pot!
+        if (plantPeek > 0.25) {
+          ctx.save();
+          ctx.globalAlpha = clamp((plantPeek - 0.25) / 0.35, 0, 1);
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#1f1c22';
+          ctx.lineWidth = 1.8;
+          [-10, 10].forEach(pxOff => {
+            ctx.beginPath();
+            ctx.ellipse(pl.x + pxOff, pl.y - 24, 5.2, 3.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        // Braided Cozy Oval Rug
+        const rugX = roomW * 0.5;
+        const rugY = roomH * 0.76;
+        const rugRX = Math.min(168, roomW * 0.43);
+        const rugRY = Math.min(64, roomH * 0.145);
+        ctx.fillStyle = 'rgba(40, 24, 16, 0.12)';
+        ctx.beginPath();
+        ctx.ellipse(rugX, rugY + 3, rugRX + 2, rugRY + 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = mixColor([246, 232, 215], [148, 134, 146], nb);
+        ctx.beginPath();
+        ctx.ellipse(rugX, rugY, rugRX, rugRY, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = mixColor([223, 149, 115], [156, 98, 92], nb);
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(rugX, rugY, rugRX - 9, rugRY - 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = mixColor([137, 185, 173], [88, 128, 130], nb);
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.ellipse(rugX, rugY, rugRX - 20, rugRY - 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Soft landing ring when dragging a Treat over the room
+        if (state.dockDrag.active && state.dockDrag.moved && state.dockDrag.type === 'treat' && state.dockDrag.overStage) {
+          const rect = stageWrap.getBoundingClientRect();
+          const tx = clamp(state.dockDrag.curX - rect.left, roomW * 0.14, roomW * 0.86);
+          const ty = clamp(state.dockDrag.curY - rect.top, roomH * 0.60, roomH * 0.86);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(230, 103, 123, 0.78)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.ellipse(tx, ty, 24, 10, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Plush Cat Cushion (Easter Egg: tap for bouncy cushion fluff!)
+        const bed = getBedPos();
+        const bt = state.eggs.bedTimer;
+        const bedBounce = bt > 0 ? Math.sin(bt * 24) * 0.12 * bt : 0;
+        ctx.save();
+        ctx.translate(bed.x, bed.y);
+        ctx.scale(1 + bedBounce, 1 - bedBounce);
+        ctx.fillStyle = 'rgba(40, 24, 16, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(0, 11, 46, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = mixColor([229, 139, 151], [158, 92, 114], nb);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 46, 21, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = mixColor([246, 194, 201], [186, 134, 150], nb);
+        ctx.beginPath();
+        ctx.ellipse(0, -2, 33, 13.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Water Bowl (Easter Egg: tap for ripples & shimmering bubbles!)
+        const wb = getWaterBowlPos();
+        ctx.fillStyle = 'rgba(40, 24, 16, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(wb.x, wb.y + 7, 21, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = mixColor([123, 180, 216], [84, 126, 164], nb);
+        ctx.beginPath();
+        ctx.ellipse(wb.x, wb.y + 1, 19, 9, 0, 0, Math.PI);
+        ctx.lineTo(wb.x - 18, wb.y - 5);
+        ctx.ellipse(wb.x, wb.y - 5, 18, 7, 0, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = mixColor([159, 216, 245], [116, 168, 206], nb);
+        ctx.beginPath();
+        ctx.ellipse(wb.x, wb.y - 5, 15, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (state.eggs.waterTimer > 0) {
+          const rp = 1 - state.eggs.waterTimer / 1.1;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.85 * (1 - rp)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(wb.x, wb.y - 5, 4 + rp * 11, 1.5 + rp * 4, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Food Bowl (with golden glow target when dragging Food!)
+        const bowl = getBowlPos();
+        if (state.dockDrag.active && state.dockDrag.moved && state.dockDrag.type === 'feed') {
+          const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.08;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(244, 162, 68, 0.85)';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.ellipse(bowl.x, bowl.y + 1, 38 * pulse, 18 * pulse, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = 'rgba(40, 24, 16, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(bowl.x, bowl.y + 8, 29, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = mixColor([83, 172, 160], [58, 122, 124], nb);
+        ctx.beginPath();
+        ctx.ellipse(bowl.x, bowl.y + 2, 27, 12, 0, 0, Math.PI);
+        ctx.lineTo(bowl.x - 25, bowl.y - 6);
+        ctx.ellipse(bowl.x, bowl.y - 6, 25, 9, 0, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = mixColor([56, 133, 122], [40, 92, 96], nb);
+        ctx.beginPath();
+        ctx.ellipse(bowl.x, bowl.y - 6, 22, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (state.bowlFood > 2) {
+          const fillRatio = state.bowlFood / 100;
+          ctx.fillStyle = '#9c592b';
+          ctx.beginPath();
+          ctx.ellipse(bowl.x, bowl.y - 6 - fillRatio * 3.5, 18 * Math.max(0.55, fillRatio), 6.5 * Math.max(0.55, fillRatio), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#bc733e';
+          for (let i = -2; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.arc(bowl.x + i * 5.2 * fillRatio, bowl.y - 7.5 - (Math.abs(i) % 2) * 2.2, 2.7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = '#9c592b';
+        state.kibbleDrops.forEach(k => {
+          ctx.beginPath();
+          ctx.arc(k.x, k.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Floating sunbeam dust motes (or soft glowing firefly motes at night!)
+        ctx.fillStyle = nb > 0.5 ? 'rgba(255, 245, 170, 0.55)' : 'rgba(255, 252, 225, 0.58)';
+        state.dustMotes.forEach(m => {
+          ctx.beginPath();
+          ctx.arc(m.x * roomW, m.y * roomH, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function drawTreats() {
+        state.treats.forEach(t => {
+          if (t.eaten) return;
+          const x = lerp(t.startX, t.x, t.progress) * roomW;
+          const baseY = lerp(t.startY, t.y, t.progress) * roomH;
+          const arc = Math.sin(t.progress * Math.PI) * 44;
+          const y = baseY - arc;
+
+          ctx.fillStyle = 'rgba(70, 40, 20, 0.16)';
+          ctx.beginPath();
+          ctx.ellipse(x, baseY + 5, 11, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate((1 - t.progress) * 1.8);
+          ctx.fillStyle = '#f28065';
+          ctx.strokeStyle = '#9b3e2b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 12, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-9, 0);
+          ctx.lineTo(-17, -6.5);
+          ctx.lineTo(-17, 6.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(6, -1.5, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function drawToy() {
+        if (!state.activeToy) return;
+        const toy = state.toyObj;
+
+        if (state.activeToy === 'feather') {
+          const hx = toy.handX * roomW;
+          const hy = toy.handY * roomH;
+          const fx = toy.fx * roomW;
+          const fy = toy.fy * roomH;
+
+          ctx.save();
+          ctx.strokeStyle = '#8b5e36';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(hx + 75, hy - 70);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(95, 75, 65, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.quadraticCurveTo((hx + fx) / 2, Math.max(hy, fy) + 12, fx, fy);
+          ctx.stroke();
+
+          ctx.fillStyle = '#f2c14e';
+          ctx.strokeStyle = '#997118';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(fx, fy - 4, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.translate(fx, fy);
+          const sway = clamp((hx - fx) * 0.015, -0.6, 0.6);
+          ctx.rotate(sway);
+          ctx.fillStyle = '#4cb9a9';
+          ctx.beginPath();
+          ctx.ellipse(-5, 10, 7, 16, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f38395';
+          ctx.beginPath();
+          ctx.ellipse(5, 11, 6.5, 15, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f6c24f';
+          ctx.beginPath();
+          ctx.ellipse(0, 12, 5.5, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        const x = toy.x * roomW;
+        const y = toy.y * roomH;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(70, 40, 20, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(x, Math.min(roomH * 0.88, y + 17), 17, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(x, y);
+        ctx.rotate(toy.angle);
+
+        if (state.activeToy === 'yarn') {
+          const yGrad = ctx.createRadialGradient(-5, -5, 2, 0, 0, 19);
+          yGrad.addColorStop(0, '#f78d9d');
+          yGrad.addColorStop(1, '#d95369');
+          ctx.fillStyle = yGrad;
+          ctx.strokeStyle = '#8b2638';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(130, 30, 48, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(-4, -3, 14, 0.2, 2.5);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(5, 3, 13, 3.1, 5.4);
+          ctx.stroke();
+          ctx.strokeStyle = '#d95369';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(13, 10);
+          ctx.quadraticCurveTo(23, 18, 29, 9);
+          ctx.stroke();
+        } else if (state.activeToy === 'mouse') {
+          const dir = toy.vx >= 0 ? 1 : -1;
+          ctx.scale(dir, 1);
+          ctx.strokeStyle = '#f2a4b2';
+          ctx.lineWidth = 2.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-15, 1);
+          ctx.quadraticCurveTo(-25, -8, -31, 2);
+          ctx.stroke();
+          ctx.fillStyle = '#9aa7b5';
+          ctx.strokeStyle = '#4f5a66';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 17, 10.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#8b98a6';
+          ctx.beginPath();
+          ctx.arc(7, -9, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f6b0be';
+          ctx.beginPath();
+          ctx.arc(7.5, -9, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2d2325';
+          ctx.beginPath();
+          ctx.arc(11, -2.5, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e8697c';
+          ctx.beginPath();
+          ctx.arc(17, 0, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /* ================= HAND-DRAWN CARTOON CAT RENDERER ================= */
+      function tracePlushTailPath(c, x0, y0, x1, y1, x2, y2, x3, y3) {
+        c.beginPath();
+        c.moveTo(x0, y0);
+        c.bezierCurveTo(x1, y1, x2, y2, x3, y3);
+      }
+
+      function drawCartoonCat(c, cx, cy, scale, pal, anim) {
+        c.save();
+        c.translate(cx, cy - (anim.hopOffset || 0));
+        const fScale = anim.facingScale !== undefined ? anim.facingScale : anim.facing;
+        c.scale(scale * fScale, scale);
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+
+        const bLen = pal.bodyLen || 1;
+        const bH = pal.bodyHeight || 1;
+        const legL = pal.legLen || 1;
+        const tLen = pal.tailLen || 1;
+        const tW = pal.tailWidth || 1;
+        const isLongFur = pal.furStyle === 'long';
+        const isPlush = pal.furStyle === 'plush';
+
+        const isNap = anim.mode === 'napping';
+        const isEating = anim.mode === 'eating';
+        const isPet = anim.mode === 'petting';
+        const isWiggle = anim.mode === 'wiggle';
+        const isGroom = anim.mode === 'grooming';
+        const isStretch = anim.mode === 'stretching';
+        const isMoving = anim.mode === 'walking' || anim.mode === 'chasing';
+
+        const breath = Math.sin(anim.breathPhase) * 1.5;
+        const walkBob = isMoving ? Math.abs(Math.sin(anim.walkPhase)) * 4 : 0;
+        const wiggleX = isWiggle ? Math.sin(anim.tailPhase * 4.5) * 4 : 0;
+
+        // Vertical lift from leg length so tall cats stand higher and short cats sit low!
+        const legLift = (legL - 1) * 11;
+
+        // Ground shadow
+        c.save();
+        c.translate(0, anim.hopOffset || 0);
+        c.fillStyle = 'rgba(70, 42, 24, 0.16)';
+        c.beginPath();
+        c.ellipse(2, 16, (isNap ? 40 : (isStretch ? 44 : 34)) * bLen, 11, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        /* ---------- CURLED NAPPING POSE ---------- */
+        if (isNap) {
+          const curl = breath * 0.7;
+          const tailCol = pal.pattern === 'siamese' ? pal.points : pal.body;
+          const tw = 14 * tW;
+          c.strokeStyle = pal.ink;
+          c.lineWidth = tw + 5;
+          c.beginPath();
+          c.arc(-4, 4, 29 * Math.min(1.12, bLen), 0.15, Math.PI * 1.15);
+          c.stroke();
+          c.strokeStyle = tailCol;
+          c.lineWidth = tw;
+          c.beginPath();
+          c.arc(-4, 4, 29 * Math.min(1.12, bLen), 0.15, Math.PI * 1.15);
+          c.stroke();
+
+          c.save();
+          const traceNap = () => {
+            c.beginPath();
+            c.ellipse(-2, 1 + curl * 0.35, 33 * bLen, 21 * bH + curl * 0.3, 0, 0, Math.PI * 2);
+          };
+          traceNap();
+          c.fillStyle = pal.body;
+          c.fill();
+          c.save();
+          c.clip();
+          c.fillStyle = pal.shade;
+          c.beginPath();
+          c.ellipse(-2, 16, 36 * bLen, 12, 0, 0, Math.PI * 2);
+          c.fill();
+          drawBodyPattern(c, pal, 0, 6, bLen, bH);
+          c.restore();
+          traceNap();
+          c.strokeStyle = pal.ink;
+          c.lineWidth = 2.8;
+          c.stroke();
+          c.restore();
+
+          c.save();
+          c.translate(18 * bLen * 0.9, -3 + curl * 0.3);
+          drawCartoonHead(c, pal, { isSleeping: true, happyEyes: false, eating: false, lookX: 0, lookY: 0, earTwitch: 0, wideEyes: false });
+          c.restore();
+          c.restore();
+          return;
+        }
+
+        /* ---------- VARIED CARTOON TAIL ---------- */
+        const tailWag = Math.sin(anim.tailPhase) * (isPet ? 12 : (isWiggle ? 18 : 8));
+        const tailColor = pal.pattern === 'siamese' ? pal.points : pal.body;
+        const tx0 = -22 * bLen + wiggleX;
+        const ty0 = -5 - walkBob - legLift;
+        const tx1 = isPet ? (-44 * bLen) : (-44 * bLen - 4 * tLen + wiggleX);
+        const ty1 = isPet ? (-20 - legLift) : (-16 - legLift + tailWag);
+        const tx2 = isPet ? (-44 * bLen) : (-48 * bLen - 6 * tLen);
+        const ty2 = isPet ? (-54 * tLen - legLift) : (-44 * tLen - legLift + tailWag * 0.6);
+        const tx3 = isPet ? (-24 * bLen) : (-30 * bLen - 5 * tLen);
+        const ty3 = isPet ? (-58 * tLen - legLift + tailWag * 0.25) : (-50 * tLen - legLift + tailWag * 0.4);
+
+        const baseTailW = 10.5 * tW;
+        if (isLongFur) {
+          // Extra feathery squirrel-like Persian plume tail!
+          c.strokeStyle = pal.ink;
+          c.lineWidth = baseTailW + 6;
+          tracePlushTailPath(c, tx0, ty0, tx1, ty1, tx2, ty2, tx3, ty3);
+          c.stroke();
+          // Fluffy puffs along tail
+          const puffs = [
+            { x: (tx1 + tx2) * 0.5, y: (ty1 + ty2) * 0.5, r: 10 },
+            { x: (tx2 + tx3) * 0.5, y: (ty2 + ty3) * 0.5, r: 11 },
+            { x: tx3, y: ty3, r: 10.5 }
+          ];
+          puffs.forEach(pf => {
+            c.fillStyle = pal.ink;
+            c.beginPath();
+            c.arc(pf.x, pf.y, pf.r + 2.5, 0, Math.PI * 2);
+            c.fill();
+          });
+          c.strokeStyle = tailColor;
+          c.lineWidth = baseTailW + 0.5;
+          tracePlushTailPath(c, tx0, ty0, tx1, ty1, tx2, ty2, tx3, ty3);
+          c.stroke();
+          puffs.forEach(pf => {
+            c.fillStyle = tailColor;
+            c.beginPath();
+            c.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+            c.fill();
+          });
+        } else {
+          c.strokeStyle = pal.ink;
+          c.lineWidth = baseTailW + 5;
+          tracePlushTailPath(c, tx0, ty0, tx1, ty1, tx2, ty2, tx3, ty3);
+          c.stroke();
+
+          c.strokeStyle = tailColor;
+          c.lineWidth = baseTailW;
+          tracePlushTailPath(c, tx0, ty0, tx1, ty1, tx2, ty2, tx3, ty3);
+          c.stroke();
+        }
+
+        if (pal.pattern === 'tuxedo') {
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.arc(tx3, ty3, Math.max(4, baseTailW * 0.48), 0, Math.PI * 2);
+          c.fill();
+        }
+
+        /* ---------- BACK LEGS (scaled by legLen & bodyLen) ---------- */
+        const legSwing = isMoving ? Math.sin(anim.walkPhase) * (8 * legL) : 0;
+        const pawY = 4 - walkBob * 0.35;
+        drawCartoonPaw(c, -16 * bLen - legSwing * 0.65 + wiggleX, pawY, pal, true, false, legL);
+        drawCartoonPaw(c, 13 * bLen + legSwing * 0.65, pawY, pal, true, false, legL);
+
+        /* ---------- UNIFIED BREED-SPECIFIC BODY SILHOUETTE ---------- */
+        const crouchY = isWiggle ? 5 : 0;
+        const bodyY = -walkBob + breath * 0.4 + crouchY - legLift;
+
+        c.save();
+        const traceBody = () => {
+          c.beginPath();
+          if (isStretch) {
+            c.moveTo(-26 * bLen, 2 + bodyY);
+            c.bezierCurveTo(-28 * bLen, -22 * bH + bodyY, -4, -26 * bH + bodyY, 24 * bLen, -10 * bH + bodyY);
+            c.bezierCurveTo(36 * bLen, -2 + bodyY, 32 * bLen, 13 + bodyY, 12 * bLen, 12 + bodyY);
+            c.bezierCurveTo(-8, 12 + bodyY, -24 * bLen, 13 + bodyY, -26 * bLen, 2 + bodyY);
+          } else if (isLongFur) {
+            // Billowing fluffy cloud silhouette for Snowball!
+            c.moveTo(-26 * bLen + wiggleX * 0.4, 3 + bodyY);
+            c.quadraticCurveTo(-32 * bLen, -8 * bH + bodyY, -24 * bLen, -18 * bH + bodyY);
+            c.quadraticCurveTo(-18 * bLen, -31 * bH + bodyY, -3, -29 * bH + bodyY);
+            c.quadraticCurveTo(10 * bLen, -34 * bH + bodyY, 22 * bLen, -22 * bH + bodyY);
+            c.quadraticCurveTo(34 * bLen, -10 * bH + bodyY, 28 * bLen, 5 + bodyY);
+            c.quadraticCurveTo(22 * bLen, 16 + bodyY, 6, 15 + bodyY);
+            c.quadraticCurveTo(-14 * bLen, 18 + bodyY, -26 * bLen + wiggleX * 0.4, 3 + bodyY);
+          } else {
+            // Sleek-to-chubby organic bean/pear cat body driven by bLen & bH
+            c.moveTo(-25 * bLen + wiggleX * 0.4, 2 + bodyY);
+            c.bezierCurveTo(-28 * bLen + wiggleX * 0.5, -22 * bH + bodyY, -8 * bLen, -31 * bH + bodyY, 12 * bLen, -27 * bH + bodyY);
+            c.bezierCurveTo(28 * bLen, -23 * bH + bodyY, 31 * bLen, -2 + bodyY, 24 * bLen, 11 + bodyY);
+            c.bezierCurveTo(16 * bLen, 16 + bodyY, -18 * bLen + wiggleX * 0.3, 16 + bodyY, -25 * bLen + wiggleX * 0.4, 2 + bodyY);
+          }
+          c.closePath();
+        };
+
+        traceBody();
+        const bodyGrad = c.createRadialGradient(-4 * bLen, -18 * bH + bodyY, 4, 0, -4 + bodyY, 36 * bLen);
+        bodyGrad.addColorStop(0, pal.body);
+        bodyGrad.addColorStop(0.72, pal.body);
+        bodyGrad.addColorStop(1, pal.shade);
+        c.fillStyle = bodyGrad;
+        c.fill();
+
+        c.save();
+        c.clip();
+        // Soft cel-shaded lower belly contour
+        c.fillStyle = pal.shade;
+        c.beginPath();
+        c.ellipse(0, 15 + bodyY, 35 * bLen, 11, 0, 0, Math.PI * 2);
+        c.fill();
+        // Chest bib / belly
+        c.fillStyle = pal.belly;
+        c.beginPath();
+        c.ellipse(15 * bLen, -3 + bodyY, 14 * bLen, 17 * bH, -0.15, 0, Math.PI * 2);
+        c.fill();
+        drawBodyPattern(c, pal, wiggleX * 0.4, bodyY, bLen, bH);
+        c.restore();
+
+        traceBody();
+        c.strokeStyle = pal.ink;
+        c.lineWidth = 2.8;
+        c.stroke();
+
+        // Fluffy chest mane / ruff for Snowball & Silver Blue!
+        if (pal.neckRuff) {
+          c.save();
+          const rx = 18 * bLen;
+          const ry = -13 * bH + bodyY;
+          c.fillStyle = isLongFur ? '#ffffff' : pal.belly;
+          c.strokeStyle = pal.ink;
+          c.lineWidth = 2.4;
+          c.beginPath();
+          c.moveTo(rx - 10, ry - 6);
+          c.quadraticCurveTo(rx - 14, ry + 8, rx - 3, ry + 11);
+          c.quadraticCurveTo(rx + 4, ry + 16, rx + 10, ry + 9);
+          c.quadraticCurveTo(rx + 18, ry + 8, rx + 13, ry - 4);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.restore();
+        }
+        c.restore();
+
+        /* ---------- FRONT PAWS / SWATTING / GROOMING ---------- */
+        drawCartoonPaw(c, -6 * bLen + legSwing, pawY + 1, pal, false, false, legL);
+        if (anim.swatTimer > 0) {
+          c.save();
+          c.translate(21 * bLen, -13 - legLift - Math.sin(anim.swatTimer * 18) * 11);
+          c.rotate(-0.68);
+          drawCartoonPaw(c, 0, 0, pal, false, true, legL);
+          c.restore();
+        } else if (isGroom) {
+          c.save();
+          c.translate(19 * bLen, -18 - legLift + Math.sin(anim.breathPhase * 3.5) * 4);
+          c.rotate(-1.0);
+          drawCartoonPaw(c, 0, 0, pal, false, true, legL);
+          c.restore();
+        } else if (isStretch) {
+          c.save();
+          c.translate(24 * bLen, 11);
+          c.rotate(-1.25);
+          drawCartoonPaw(c, 0, 0, pal, false, false, legL);
+          c.restore();
+        } else {
+          drawCartoonPaw(c, 19 * bLen - legSwing, pawY + 1, pal, false, false, legL);
+        }
+
+        /* ---------- SEAMLESS NECK BRIDGE + EXPRESSIVE CARTOON HEAD ---------- */
+        c.save();
+        const headX = isEating ? (25 * bLen) : (isStretch ? 24 * bLen : 16 * bLen);
+        const headY = (isEating ? -15 : (isWiggle ? -26 : -33 * bH)) - walkBob + breath * 0.45 - legLift;
+        // Soft curved neck connector so head flows naturally out of shoulders
+        c.fillStyle = pal.body;
+        c.beginPath();
+        c.moveTo(4 * bLen, -18 * bH + bodyY);
+        c.quadraticCurveTo(headX - 8, (headY + bodyY) * 0.5, headX - 9, headY + 10);
+        c.lineTo(headX + 10, headY + 12);
+        c.quadraticCurveTo(22 * bLen, -14 * bH + bodyY, 21 * bLen, -6 * bH + bodyY);
+        c.closePath();
+        c.fill();
+        c.translate(headX, headY);
+        if (isEating) {
+          c.rotate(0.34 + Math.sin(anim.breathPhase * 3.5) * 0.09);
+        } else if (isPet) {
+          c.rotate(-0.11 + Math.sin(anim.tailPhase * 0.9) * 0.05);
+        } else if (isGroom) {
+          c.rotate(0.18 + Math.sin(anim.breathPhase * 3.5) * 0.07);
+        } else {
+          c.rotate(clamp((anim.lookY || 0) * 0.14, -0.15, 0.15));
+        }
+
+        drawCartoonHead(c, pal, {
+          isSleeping: false,
+          isBlinking: anim.isBlinking,
+          happyEyes: anim.happyEyes || isPet || isStretch,
+          eating: isEating,
+          lookX: anim.lookX || 0,
+          lookY: anim.lookY || 0,
+          earTwitch: anim.earTwitch || 0,
+          wideEyes: anim.wideEyes || isWiggle
+        });
+        c.restore();
+
+        c.restore();
+      }
+
+      function drawBodyPattern(c, pal, ox, oy, bLen = 1, bH = 1) {
+        if (pal.pattern === 'tabby') {
+          c.fillStyle = pal.stripes;
+          for (let i = -1; i <= 1; i++) {
+            c.beginPath();
+            c.ellipse(-10 * bLen + ox + i * 9, -23 * bH + oy, 3.2, 11 * bH, -0.15, 0, Math.PI * 2);
+            c.fill();
+          }
+        } else if (pal.pattern === 'calico') {
+          c.fillStyle = pal.patch1;
+          c.beginPath();
+          c.arc(-13 * bLen + ox, -13 * bH + oy, 12.5, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = pal.patch2;
+          c.beginPath();
+          c.arc(-1 + ox, -21 * bH + oy, 9.5, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      function drawCartoonPaw(c, x, y, pal, isBack, showBeans = false, legL = 1) {
+        c.save();
+        const topY = -4 - (legL - 1) * 14;
+        const pawW = pal.furStyle === 'short' ? 5.2 : (pal.furStyle === 'long' ? 7.2 : 6);
+        c.translate(x, y);
+        c.fillStyle = isBack ? pal.shade : pal.body;
+        c.strokeStyle = pal.ink;
+        c.lineWidth = 2.4;
+        const tracePaw = () => {
+          c.beginPath();
+          c.moveTo(-pawW, topY);
+          c.lineTo(-pawW, 7);
+          c.quadraticCurveTo(-pawW, 13, 1, 13);
+          c.quadraticCurveTo(pawW + 2, 13, pawW + 2, 8);
+          c.lineTo(pawW, topY);
+          c.closePath();
+        };
+        tracePaw();
+        c.fill();
+        c.save();
+        c.clip();
+        c.fillStyle = pal.paws;
+        c.beginPath();
+        c.ellipse(2, 12, pawW + 3, 6, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+        tracePaw();
+        c.stroke();
+
+        if (showBeans) {
+          c.fillStyle = '#f6a2b2';
+          c.beginPath();
+          c.arc(2, 9, 2.3, 0, Math.PI * 2);
+          c.arc(-1, 6, 1.3, 0, Math.PI * 2);
+          c.arc(2, 5.2, 1.3, 0, Math.PI * 2);
+          c.arc(5, 6, 1.3, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+
+      function drawCartoonHead(c, pal, opts) {
+        const hw = pal.headWide || 1;
+        const hh = pal.headTall || 1;
+        const eh = pal.earHeight || 1;
+        const ew = pal.earWidth || 1;
+        const isLongFur = pal.furStyle === 'long';
+        const isShortFur = pal.furStyle === 'short';
+        const earColor = pal.pattern === 'siamese' ? pal.points : pal.body;
+        const twitch = opts.earTwitch || 0;
+
+        // Left Cartoon Ear (scaled by earHeight & earWidth!)
+        c.save();
+        c.translate(-14 * hw, -15 * hh);
+        c.rotate(-0.18 - twitch * 0.25);
+        c.fillStyle = earColor;
+        c.strokeStyle = pal.ink;
+        c.lineWidth = 2.7;
+        c.beginPath();
+        c.moveTo(-8 * ew, 7);
+        c.quadraticCurveTo(-13 * ew, -15 * eh, -4 * ew, -18 * eh);
+        c.quadraticCurveTo(6 * ew, -15 * eh, 9 * ew, 1);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = pal.earsInner;
+        c.beginPath();
+        c.moveTo(-4 * ew, 3);
+        c.quadraticCurveTo(-7 * ew, -10 * eh, -2 * ew, -12 * eh);
+        c.quadraticCurveTo(3 * ew, -10 * eh, 4 * ew, 0);
+        c.closePath();
+        c.fill();
+        c.restore();
+
+        // Right Cartoon Ear
+        c.save();
+        c.translate(15 * hw, -15 * hh);
+        c.rotate(0.18 + twitch * 0.18);
+        c.fillStyle = earColor;
+        c.strokeStyle = pal.ink;
+        c.lineWidth = 2.7;
+        c.beginPath();
+        c.moveTo(-9 * ew, 1);
+        c.quadraticCurveTo(-6 * ew, -15 * eh, 4 * ew, -18 * eh);
+        c.quadraticCurveTo(13 * ew, -15 * eh, 8 * ew, 7);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = pal.earsInner;
+        c.beginPath();
+        c.moveTo(-4 * ew, 0);
+        c.quadraticCurveTo(-3 * ew, -10 * eh, 2 * ew, -12 * eh);
+        c.quadraticCurveTo(7 * ew, -10 * eh, 4 * ew, 3);
+        c.closePath();
+        c.fill();
+        c.restore();
+
+        // Breed-Specific Cartoon Head Silhouette!
+        c.save();
+        const traceHead = () => {
+          c.beginPath();
+          c.moveTo(0, -22 * hh);
+          if (isLongFur) {
+            // Extra fluffy double-tuft cheeks & crown tuft for Snowball
+            c.quadraticCurveTo(5 * hw, -27 * hh, 9 * hw, -21 * hh);
+            c.bezierCurveTo(20 * hw, -20 * hh, 27 * hw, -10 * hh, 27 * hw, -2);
+            c.quadraticCurveTo(33 * hw, 2, 27 * hw, 6);
+            c.quadraticCurveTo(31 * hw, 12, 23 * hw, 15 * hh);
+            c.bezierCurveTo(16 * hw, 21 * hh, 8 * hw, 22 * hh, 0, 21 * hh);
+            c.bezierCurveTo(-8 * hw, 22 * hh, -16 * hw, 21 * hh, -23 * hw, 15 * hh);
+            c.quadraticCurveTo(-31 * hw, 12, -27 * hw, 6);
+            c.quadraticCurveTo(-33 * hw, 2, -27 * hw, -2);
+            c.bezierCurveTo(-27 * hw, -10 * hh, -20 * hw, -20 * hh, -9 * hw, -21 * hh);
+            c.quadraticCurveTo(-5 * hw, -27 * hh, 0, -22 * hh);
+          } else if (isShortFur) {
+            // Smooth sleek head (no big cheek tufts) for Tuxedo & Siamese
+            c.bezierCurveTo(18 * hw, -22 * hh, 25 * hw, -11 * hh, 24 * hw, 1);
+            c.bezierCurveTo(22 * hw, 14 * hh, 12 * hw, 21 * hh, 0, 21 * hh);
+            c.bezierCurveTo(-12 * hw, 21 * hh, -22 * hw, 14 * hh, -24 * hw, 1);
+            c.bezierCurveTo(-25 * hw, -11 * hh, -18 * hw, -22 * hh, 0, -22 * hh);
+          } else {
+            // Classic cute cheek-tuft cartoon head (Tabby, Calico, Silver Blue)
+            c.bezierCurveTo(18 * hw, -22 * hh, 26 * hw, -11 * hh, 26 * hw, -1);
+            c.quadraticCurveTo(30 * hw, 3, 25 * hw, 7);
+            c.bezierCurveTo(22 * hw, 18 * hh, 12 * hw, 21 * hh, 0, 21 * hh);
+            c.bezierCurveTo(-12 * hw, 21 * hh, -22 * hw, 18 * hh, -25 * hw, 7);
+            c.quadraticCurveTo(-30 * hw, 3, -26 * hw, -1);
+            c.bezierCurveTo(-26 * hw, -11 * hh, -18 * hw, -22 * hh, 0, -22 * hh);
+          }
+          c.closePath();
+        };
+
+        traceHead();
+        const headGrad = c.createRadialGradient(-4 * hw, -10 * hh, 4, 0, 2, 29 * hw);
+        headGrad.addColorStop(0, pal.body);
+        headGrad.addColorStop(0.75, pal.body);
+        headGrad.addColorStop(1, pal.shade);
+        c.fillStyle = headGrad;
+        c.fill();
+
+        c.save();
+        c.clip();
+        c.fillStyle = pal.shade;
+        c.beginPath();
+        c.ellipse(0, 21 * hh, 28 * hw, 8, 0, 0, Math.PI * 2);
+        c.fill();
+
+        if (pal.pattern === 'siamese') {
+          c.fillStyle = pal.points;
+          c.beginPath();
+          c.ellipse(3, 2, 15 * hw, 12.5, 0, 0, Math.PI * 2);
+          c.fill();
+        } else if (pal.pattern === 'tuxedo') {
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.moveTo(3, -1);
+          c.bezierCurveTo(14 * hw, 3, 24 * hw, 14, 18 * hw, 22);
+          c.lineTo(-14 * hw, 22);
+          c.bezierCurveTo(-16 * hw, 12, -6 * hw, 3, 3, -1);
+          c.closePath();
+          c.fill();
+        } else if (pal.pattern === 'calico') {
+          c.fillStyle = pal.patch1;
+          c.beginPath();
+          c.arc(-14 * hw, -12 * hh, 13, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = pal.patch2;
+          c.beginPath();
+          c.arc(14 * hw, -13 * hh, 11.5, 0, Math.PI * 2);
+          c.fill();
+        } else if (pal.pattern === 'tabby') {
+          c.fillStyle = pal.stripes;
+          c.beginPath();
+          c.ellipse(-4, -17 * hh, 2.2, 6.5, -0.1, 0, Math.PI * 2);
+          c.ellipse(2, -18 * hh, 2.3, 7.5, 0, 0, Math.PI * 2);
+          c.ellipse(8, -17 * hh, 2.2, 6.5, 0.1, 0, Math.PI * 2);
+          c.fill();
+          c.fillRect(-26 * hw, 0, 9, 2.5);
+          c.fillRect(-25 * hw, 5, 8, 2.5);
+          c.fillRect(18 * hw, 0, 9, 2.5);
+          c.fillRect(18 * hw, 5, 8, 2.5);
+        }
+        c.restore();
+
+        traceHead();
+        c.strokeStyle = pal.ink;
+        c.lineWidth = 2.8;
+        c.stroke();
+        c.restore();
+
+        // Cheek blush
+        c.fillStyle = opts.happyEyes ? 'rgba(246, 118, 142, 0.52)' : 'rgba(246, 135, 155, 0.28)';
+        c.beginPath();
+        c.ellipse(-12 * hw, 6.5, 5.5, 3.2, 0, 0, Math.PI * 2);
+        c.ellipse(17 * hw, 6.5, 5.5, 3.2, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Big Glossy Expressive Cartoon Eyes
+        const eyeL = -6 * hw;
+        const eyeR = 11 * hw;
+        if (opts.isSleeping) {
+          c.strokeStyle = pal.ink;
+          c.lineWidth = 2.6;
+          c.beginPath();
+          c.arc(eyeL, -1, 5, 0.2, Math.PI - 0.2);
+          c.stroke();
+          c.beginPath();
+          c.arc(eyeR, -1, 5, 0.2, Math.PI - 0.2);
+          c.stroke();
+        } else if (opts.happyEyes) {
+          c.strokeStyle = pal.ink;
+          c.lineWidth = 3;
+          c.beginPath();
+          c.arc(eyeL, 1.5, 5.5, Math.PI + 0.25, -0.25);
+          c.stroke();
+          c.beginPath();
+          c.arc(eyeR, 1.5, 5.5, Math.PI + 0.25, -0.25);
+          c.stroke();
+        } else if (opts.isBlinking) {
+          c.strokeStyle = pal.ink;
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.moveTo(eyeL - 5, -1);
+          c.lineTo(eyeL + 5, -1);
+          c.moveTo(eyeR - 5, -1);
+          c.lineTo(eyeR + 5, -1);
+          c.stroke();
+        } else {
+          const pxOff = clamp(opts.lookX * 2.1, -2.1, 2.1);
+          const pyOff = clamp(opts.lookY * 1.8, -1.8, 1.8);
+          const pupilScale = opts.wideEyes ? 1.24 : 1.0;
+
+          [eyeL, eyeR].forEach(ex => {
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.ellipse(ex, -2, 6.0, 6.8, 0, 0, Math.PI * 2);
+            c.fill();
+
+            c.fillStyle = pal.eyes;
+            c.beginPath();
+            c.ellipse(ex + pxOff * 0.4, -2 + pyOff * 0.4, 5.0, 5.8, 0, 0, Math.PI * 2);
+            c.fill();
+
+            c.fillStyle = '#1f1518';
+            c.beginPath();
+            c.ellipse(ex + pxOff, -1.8 + pyOff, 3.2 * pupilScale, 4.4 * pupilScale, 0, 0, Math.PI * 2);
+            c.fill();
+
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.arc(ex - 1.5 + pxOff * 0.35, -4.4 + pyOff * 0.35, 2.0, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.arc(ex + 1.7 + pxOff * 0.35, 0.8 + pyOff * 0.35, 1.0, 0, Math.PI * 2);
+            c.fill();
+
+            c.strokeStyle = pal.ink;
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.arc(ex, -2, 6.0, Math.PI + 0.35, -0.35);
+            c.stroke();
+          });
+        }
+
+        // Cute button nose
+        const nx = 2.6 * hw;
+        c.fillStyle = pal.nose;
+        c.beginPath();
+        c.moveTo(nx - 3, 4.2);
+        c.quadraticCurveTo(nx, 3.2, nx + 3, 4.2);
+        c.quadraticCurveTo(nx + 1, 7.6, nx, 7.6);
+        c.quadraticCurveTo(nx - 1, 7.6, nx - 3, 4.2);
+        c.closePath();
+        c.fill();
+
+        // Expressive :3 or happy smile
+        c.strokeStyle = pal.ink;
+        c.lineWidth = 2.0;
+        if (opts.eating) {
+          c.fillStyle = '#eb7788';
+          c.beginPath();
+          c.arc(nx, 10.5, 4.2, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        } else {
+          c.beginPath();
+          c.arc(nx - 3.1, 9.2, 3.2, 0.12, Math.PI - 0.15);
+          c.stroke();
+          c.beginPath();
+          c.arc(nx + 3.1, 9.2, 3.2, 0.15, Math.PI - 0.12);
+          c.stroke();
+          if (opts.happyEyes) {
+            c.fillStyle = '#f28596';
+            c.beginPath();
+            c.arc(nx, 11.4, 2.6, 0, Math.PI);
+            c.fill();
+          }
+        }
+
+        // Whiskers
+        c.strokeStyle = 'rgba(74, 50, 42, 0.55)';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-13 * hw, 4);
+        c.lineTo(-29 * hw, 1.5);
+        c.moveTo(-13 * hw, 7.5);
+        c.lineTo(-28 * hw, 9.5);
+        c.moveTo(18 * hw, 4);
+        c.lineTo(34 * hw, 1.5);
+        c.moveTo(18 * hw, 7.5);
+        c.lineTo(33 * hw, 9.5);
+        c.stroke();
+      }
+
+      function drawEffects() {
+        state.purrRings.forEach(r => {
+          const alpha = Math.max(0, 1 - r.life / r.maxLife) * 0.45;
+          ctx.save();
+          ctx.strokeStyle = `rgba(232, 107, 125, ${alpha})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        state.particles.forEach(p => {
+          const alpha = Math.max(0, 1 - p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (p.type === 'heart') {
+            ctx.fillStyle = '#e65b74';
+            ctx.font = `${Math.round(p.size)}px sans-serif`;
+            ctx.fillText('❤', p.x - p.size * 0.4, p.y);
+          } else if (p.type === 'sparkle') {
+            ctx.fillStyle = '#f4b53b';
+            ctx.font = `${Math.round(p.size)}px sans-serif`;
+            ctx.fillText('✦', p.x - p.size * 0.4, p.y);
+          } else if (p.type === 'kibble') {
+            ctx.fillStyle = '#a46032';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.type === 'zzz') {
+            ctx.fillStyle = state.eggs.nightBlend > 0.5 ? '#c6c0f0' : '#6f649e';
+            ctx.font = `700 ${Math.round(p.size)}px Fredoka, sans-serif`;
+            ctx.fillText('z', p.x, p.y);
+          } else if (p.type === 'bubble') {
+            ctx.strokeStyle = 'rgba(220, 245, 255, 0.9)';
+            ctx.fillStyle = 'rgba(180, 232, 255, 0.35)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
+
+      /* ================= SIMULATION LOOP ================= */
+      let lastTime = performance.now();
+      let hudTick = 0;
+      let saveTick = 0;
+
+      function initDustMotes() {
+        state.dustMotes = [];
+        for (let i = 0; i < 16; i++) {
+          state.dustMotes.push({
+            x: 0.24 + Math.random() * 0.52,
+            y: 0.16 + Math.random() * 0.58,
+            r: 1.2 + Math.random() * 1.9,
+            vy: -0.007 - Math.random() * 0.01,
+            vx: (Math.random() - 0.5) * 0.006
+          });
+        }
+      }
+
+      function step(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.started) {
+          updateSimulation(dt);
+          renderRoom();
+        } else {
+          updatePickerPreview(dt);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function updateSimulation(dt) {
+        const cat = state.cat;
+
+        state.meters.food = clamp(state.meters.food - dt * DECAY_PER_SEC.food, 0, 100);
+        state.meters.play = clamp(state.meters.play - dt * DECAY_PER_SEC.play, 0, 100);
+        state.meters.love = clamp(state.meters.love - dt * DECAY_PER_SEC.love, 0, 100);
+
+        if (state.meters.food > 93 && state.meters.play > 93 && state.meters.love > 93) {
+          if (!state.celebratedFull) {
+            state.celebratedFull = true;
+            const p = getCatScreenPos();
+            spawnParticles(p.x, p.y - 48, 'heart', 8);
+            spawnParticles(p.x, p.y - 54, 'sparkle', 8);
+            cat.hopVel = 145;
+            Sound.chime();
+            showHint(`${state.catName} is over the moon!`);
+          }
+        } else if (state.meters.food < 82 || state.meters.play < 82 || state.meters.love < 82) {
+          state.celebratedFull = false;
+        }
+
+        if (cat.hopOffset > 0 || cat.hopVel > 0) {
+          cat.hopOffset += cat.hopVel * dt;
+          cat.hopVel -= 520 * dt;
+          if (cat.hopOffset < 0) { cat.hopOffset = 0; cat.hopVel = 0; }
+        }
+
+        cat.facingScale = lerp(cat.facingScale, cat.facing, Math.min(1, dt * 14));
+        cat.breathPhase += dt * (cat.mode === 'napping' ? 1.7 : 2.7);
+        cat.tailPhase += dt * (cat.mode === 'petting' ? 6.2 : (cat.mode === 'wiggle' ? 9 : 2.4));
+        if (cat.happyEyesTimer > 0) cat.happyEyesTimer = Math.max(0, cat.happyEyesTimer - dt);
+        if (cat.swatTimer > 0) cat.swatTimer = Math.max(0, cat.swatTimer - dt);
+        if (cat.earTwitch > 0) cat.earTwitch = Math.max(0, cat.earTwitch - dt * 4);
+        else if (Math.random() < dt * 0.35) cat.earTwitch = 1;
+
+        cat.blinkTimer -= dt;
+        if (cat.blinkTimer <= 0) {
+          cat.isBlinking = !cat.isBlinking;
+          cat.blinkTimer = cat.isBlinking ? 0.13 : (2.2 + Math.random() * 2.8);
+        }
+
+        // Eye tracking toward dragged item, active toy, or finger
+        let focusX = cat.x + cat.facing * 0.2;
+        let focusY = cat.y;
+        if (state.dockDrag.active && state.dockDrag.moved && state.dockDrag.overStage) {
+          const rect = stageWrap.getBoundingClientRect();
+          focusX = (state.dockDrag.curX - rect.left) / roomW;
+          focusY = (state.dockDrag.curY - rect.top) / roomH;
+        } else if (state.activeToy) {
+          focusX = state.activeToy === 'feather' ? state.toyObj.fx : state.toyObj.x;
+          focusY = state.activeToy === 'feather' ? state.toyObj.fy : state.toyObj.y;
+        } else if (state.pointer.down) {
+          focusX = state.pointer.x / roomW;
+          focusY = state.pointer.y / roomH;
+        }
+        cat.lookX = lerp(cat.lookX, clamp((focusX - cat.x) * 4 * cat.facing, -1, 1), dt * 6);
+        cat.lookY = lerp(cat.lookY, clamp((focusY - (cat.y - 0.08)) * 4, -1, 1), dt * 6);
+
+        // Easter egg timers & smooth Day/Night theme blend
+        const eg = state.eggs;
+        eg.nightBlend = lerp(eg.nightBlend, eg.isNight ? 1 : 0, Math.min(1, dt * 3.5));
+        if (eg.paintingTimer > 0) {
+          eg.paintingTimer = Math.max(0, eg.paintingTimer - dt);
+          const stepIdx = Math.floor((1 - eg.paintingTimer / 2.2) / 0.20);
+          if (stepIdx >= 0 && stepIdx <= 3 && stepIdx !== eg.paintingStepSound) {
+            eg.paintingStepSound = stepIdx;
+            Sound.pawStep(stepIdx);
+          }
+        }
+        if (eg.plantTimer > 0) eg.plantTimer = Math.max(0, eg.plantTimer - dt);
+        if (eg.waterTimer > 0) eg.waterTimer = Math.max(0, eg.waterTimer - dt);
+        if (eg.bedTimer > 0) eg.bedTimer = Math.max(0, eg.bedTimer - dt);
+
+        state.clouds.forEach(cl => {
+          cl.x += cl.v * dt;
+          if (cl.x > 1.25) cl.x = -0.25;
+        });
+        state.dustMotes.forEach(m => {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.y < 0.14) m.y = 0.74;
+          if (m.x < 0.2 || m.x > 0.8) m.vx *= -1;
+        });
+
+        state.kibbleDrops.forEach(k => {
+          k.x += (k.vx || 0) * dt;
+          k.y += k.vy * dt;
+          k.vy += 340 * dt;
+        });
+        state.kibbleDrops = state.kibbleDrops.filter(k => k.y < k.targetY);
+
+        state.treats.forEach(t => {
+          if (t.progress < 1) t.progress = Math.min(1, t.progress + dt * 2.5);
+        });
+        state.treats = state.treats.filter(t => !t.eaten);
+
+        if (state.activeToy) {
+          const toy = state.toyObj;
+          if (state.activeToy === 'feather') {
+            const restX = toy.handX;
+            const restY = clamp(toy.handY + 0.16, 0.50, 0.82);
+            const ax = (restX - toy.fx) * 34 - toy.fvx * 4.5;
+            const ay = (restY - toy.fy) * 34 - toy.fvy * 4.5;
+            toy.fvx += ax * dt;
+            toy.fvy += ay * dt;
+            toy.fx = clamp(toy.fx + toy.fvx * dt, 0.08, 0.92);
+            toy.fy = clamp(toy.fy + toy.fvy * dt, 0.42, 0.85);
+            toy.x = toy.fx;
+            toy.y = toy.fy;
+          } else if (state.activeToy === 'yarn' && !toy.grabbed) {
+            toy.x += toy.vx * dt;
+            toy.y += toy.vy * dt;
+            toy.vy += 0.48 * dt;
+            toy.angle += toy.vx * dt * 8.5;
+            if (toy.y > 0.81) {
+              toy.y = 0.81;
+              toy.vy = -Math.abs(toy.vy) * 0.62;
+              toy.vx *= 0.87;
+            }
+            if (toy.x < 0.14 || toy.x > 0.86) {
+              toy.vx *= -0.82;
+              toy.x = clamp(toy.x, 0.14, 0.86);
+            }
+          } else if (state.activeToy === 'mouse' && !toy.grabbed) {
+            toy.mouseTimer -= dt;
+            if (toy.mouseTimer <= 0) {
+              toy.mouseTimer = 1.6 + Math.random() * 1.4;
+              const targetX = 0.18 + Math.random() * 0.64;
+              const targetY = 0.65 + Math.random() * 0.18;
+              toy.vx = (targetX - toy.x) * 1.1;
+              toy.vy = (targetY - toy.y) * 1.1;
+            }
+            toy.x += toy.vx * dt;
+            toy.y += toy.vy * dt;
+            toy.vx *= 0.965;
+            toy.vy *= 0.965;
+            if (toy.x < 0.14 || toy.x > 0.86) {
+              toy.vx *= -1;
+              toy.x = clamp(toy.x, 0.14, 0.86);
+            }
+            toy.y = clamp(toy.y, 0.63, 0.84);
+          }
+        }
+
+        // Cat AI
+        if (cat.mode === 'petting') {
+          cat.petIntensity = Math.max(0, cat.petIntensity - dt * 1.6);
+          if (!state.pointer.pettingCat && cat.petIntensity <= 0.05) {
+            cat.mode = 'sitting';
+            cat.modeTimer = 2.8;
+          }
+        } else if (cat.mode === 'walking') {
+          const dx = cat.targetX - cat.x;
+          const dy = cat.targetY - cat.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.022) {
+            cat.x = cat.targetX;
+            cat.y = cat.targetY;
+            if (cat._afterWalk === 'eating') {
+              cat.facing = 1;
+              cat.mode = 'eating';
+              cat.modeTimer = 2.7;
+              cat._afterWalk = null;
+            } else if (cat._afterWalk === 'eat_treat') {
+              cat.mode = 'eating';
+              cat.modeTimer = 1.25;
+              cat._afterWalk = 'treat_done';
+              state.treats.forEach(t => {
+                if (!t.eaten && Math.hypot(t.x - cat.x, t.y - cat.y) < 0.15) t.eaten = true;
+              });
+              state.meters.love = clamp(state.meters.love + 18, 0, 100);
+              state.meters.food = clamp(state.meters.food + 7, 0, 100);
+              pulseMeter(cardLove);
+              cat.happyEyesTimer = 2.6;
+              Sound.crunch();
+              const p = getCatScreenPos();
+              spawnParticles(p.x, p.y - 46, 'heart', 7);
+            } else if (cat._afterWalk === 'nap') {
+              cat.mode = 'napping';
+              cat.modeTimer = 8 + Math.random() * 5;
+              cat._afterWalk = null;
+            } else {
+              cat.mode = 'sitting';
+              cat.modeTimer = 2.5 + Math.random() * 3;
+            }
+          } else {
+            const speed = 0.25;
+            cat.x += (dx / dist) * speed * dt;
+            cat.y += (dy / dist) * speed * dt;
+            if (Math.abs(dx) > 0.005) cat.facing = dx > 0 ? 1 : -1;
+            cat.walkPhase += dt * 11.5;
+          }
+        } else if (cat.mode === 'eating') {
+          cat.modeTimer -= dt;
+          cat.eatTicks += dt;
+          if (cat.eatTicks > 0.52) {
+            cat.eatTicks = 0;
+            Sound.crunch();
+            if (cat._afterWalk !== 'treat_done' && state.bowlFood > 0) {
+              state.bowlFood = Math.max(0, state.bowlFood - 22);
+              state.meters.food = clamp(state.meters.food + 9, 0, 100);
+              pulseMeter(cardFood);
+              const bowl = getBowlPos();
+              spawnParticles(bowl.x, bowl.y - 18, 'kibble', 3);
+            }
+          }
+          if (cat.modeTimer <= 0) {
+            cat._afterWalk = null;
+            cat.happyEyesTimer = 2.2;
+            const p = getCatScreenPos();
+            spawnParticles(p.x, p.y - 48, 'heart', 4);
+            Sound.meow(1.06);
+            cat.mode = 'sitting';
+            cat.modeTimer = 3;
+          }
+        } else if (cat.mode === 'wiggle' && state.activeToy) {
+          cat.modeTimer -= dt;
+          const tx = state.toyObj.x;
+          if (Math.abs(tx - cat.x) > 0.01) cat.facing = tx > cat.x ? 1 : -1;
+          if (cat.modeTimer <= 0) {
+            cat.mode = 'chasing';
+            cat.hopVel = 125;
+            Sound.meow(1.15);
+          }
+        } else if (cat.mode === 'chasing' && state.activeToy) {
+          const tx = state.toyObj.x;
+          const ty = clamp(state.toyObj.y, 0.63, 0.84);
+          const dx = tx - cat.x;
+          const dy = ty - cat.y;
+          const dist = Math.hypot(dx, dy);
+          if (Math.abs(dx) > 0.01) cat.facing = dx > 0 ? 1 : -1;
+
+          if (dist > 0.10) {
+            if (dist > 0.24 && dist < 0.30 && Math.random() < dt * 1.1) {
+              cat.mode = 'wiggle';
+              cat.modeTimer = 0.55;
+            } else {
+              const speed = 0.36;
+              cat.x += (dx / dist) * speed * dt;
+              cat.y += (dy / dist) * speed * dt;
+              cat.walkPhase += dt * 14.5;
+            }
+          } else if (cat.swatTimer <= 0) {
+            cat.swatTimer = 0.48;
+            if (state.activeToy === 'feather' && state.toyObj.fy < 0.68) cat.hopVel = 135;
+            state.meters.play = clamp(state.meters.play + 8, 0, 100);
+            state.meters.love = clamp(state.meters.love + 2, 0, 100);
+            pulseMeter(cardPlay);
+            saveState();
+            cat.happyEyesTimer = 1.4;
+            if (state.activeToy === 'mouse') Sound.squeak();
+            else Sound.toyBell();
+
+            const p = getCatScreenPos();
+            spawnParticles(p.x + cat.facing * 24, p.y - 28, 'sparkle', 5);
+
+            if (state.activeToy === 'yarn' && !state.toyObj.grabbed) {
+              state.toyObj.vx = cat.facing * (0.24 + Math.random() * 0.18);
+              state.toyObj.vy = -0.24;
+            } else if (state.activeToy === 'mouse' && !state.toyObj.grabbed) {
+              state.toyObj.vx = -cat.facing * 0.32;
+              state.toyObj.vy = (Math.random() - 0.5) * 0.16;
+            } else if (state.activeToy === 'feather') {
+              state.toyObj.fvx += cat.facing * 0.8;
+              state.toyObj.fvy -= 0.5;
+            }
+          }
+        } else {
+          cat.modeTimer -= dt;
+          if (cat.mode === 'napping') {
+            cat.zzzTimer += dt;
+            if (cat.zzzTimer > 1.35) {
+              cat.zzzTimer = 0;
+              const p = getCatScreenPos();
+              spawnParticles(p.x + cat.facing * 18, p.y - 24, 'zzz', 1);
+            }
+          }
+          if (cat.modeTimer <= 0) {
+            if (state.activeToy) {
+              cat.mode = 'chasing';
+            } else if (state.bowlFood > 12 && state.meters.food < 65) {
+              cat.mode = 'walking';
+              cat.targetX = 0.70;
+              cat.targetY = 0.79;
+              cat._afterWalk = 'eating';
+              cat.eatTicks = 0;
+            } else {
+              const r = Math.random();
+              if (r < 0.40) {
+                cat.mode = 'walking';
+                cat.targetX = 0.24 + Math.random() * 0.52;
+                cat.targetY = 0.65 + Math.random() * 0.18;
+                cat._afterWalk = null;
+              } else if (r < 0.58) {
+                cat.mode = 'walking';
+                cat.targetX = 0.22;
+                cat.targetY = 0.73;
+                cat._afterWalk = 'nap';
+              } else if (r < 0.74) {
+                cat.mode = 'grooming';
+                cat.modeTimer = 2.6;
+              } else if (r < 0.86) {
+                cat.mode = 'stretching';
+                cat.modeTimer = 1.9;
+              } else {
+                cat.mode = 'sitting';
+                cat.modeTimer = 3 + Math.random() * 2.5;
+              }
+            }
+          }
+        }
+
+        state.particles.forEach(p => {
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        });
+        state.particles = state.particles.filter(p => p.life < p.maxLife);
+
+        state.purrRings.forEach(r => {
+          r.life += dt;
+          r.r += 48 * dt;
+        });
+        state.purrRings = state.purrRings.filter(r => r.life < r.maxLife);
+
+        hudTick += dt;
+        saveTick += dt;
+        if (hudTick > 0.16) {
+          hudTick = 0;
+          updateHUD();
+        }
+        if (saveTick > 3.0) {
+          saveTick = 0;
+          saveState();
+        }
+      }
+
+      function renderRoom() {
+        ctx.clearRect(0, 0, roomW, roomH);
+        drawRoom();
+        drawTreats();
+
+        const p = getCatScreenPos();
+        const scale = clamp(roomW / 355, 0.92, 1.26);
+        const pal = getCatPalette();
+
+        drawCartoonCat(ctx, p.x, p.y, scale, pal, {
+          facing: state.cat.facing,
+          facingScale: state.cat.facingScale,
+          mode: state.cat.mode,
+          walkPhase: state.cat.walkPhase,
+          breathPhase: state.cat.breathPhase,
+          tailPhase: state.cat.tailPhase,
+          isBlinking: state.cat.isBlinking,
+          happyEyes: state.cat.happyEyesTimer > 0,
+          swatTimer: state.cat.swatTimer,
+          petIntensity: state.cat.petIntensity,
+          lookX: state.cat.lookX,
+          lookY: state.cat.lookY,
+          earTwitch: state.cat.earTwitch,
+          hopOffset: state.cat.hopOffset,
+          wideEyes: Boolean(state.activeToy) || (state.dockDrag.active && state.dockDrag.moved)
+        });
+
+        drawToy();
+        drawEffects();
+      }
+
+      /* ================= STAGE TOUCH & POINTER CONTROLS ================= */
+      function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      function isNearCat(px, py) {
+        const cp = getCatScreenPos();
+        return Math.hypot(px - cp.x, py - (cp.y - 24)) < 78;
+      }
+
+      function isNearToy(px, py) {
+        if (!state.activeToy) return false;
+        const tx = state.toyObj.x * roomW;
+        const ty = state.toyObj.y * roomH;
+        return Math.hypot(px - tx, py - ty) < 54;
+      }
+
+      function applyPetting(px, py, distMoved) {
+        if (distMoved < 1.5) return;
+        state.cat.mode = 'petting';
+        state.cat.petIntensity = 1;
+        state.cat.happyEyesTimer = 1.6;
+        state.meters.love = clamp(state.meters.love + distMoved * 0.05, 0, 100);
+        Sound.purr();
+
+        if (Math.random() < 0.28) {
+          const cp = getCatScreenPos();
+          spawnParticles(px, py - 14, Math.random() < 0.75 ? 'heart' : 'sparkle', 1);
+          if (Math.random() < 0.45) spawnPurrRing(cp.x, cp.y - 24);
+          if (py < cp.y - 22) {
+            showHint(`${state.catName} adores ear & chin scratches!`);
+          } else {
+            showHint(`${state.catName} is purring up a storm!`);
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getCanvasCoords(e);
+        state.pointer.down = true;
+        state.pointer.x = pt.x;
+        state.pointer.y = pt.y;
+        state.pointer.lastX = pt.x;
+        state.pointer.lastY = pt.y;
+        state.pointer.pettingCat = false;
+
+        if (state.activeToy === 'feather') {
+          state.toyObj.grabbed = true;
+          state.toyObj.handX = clamp(pt.x / roomW, 0.1, 0.9);
+          state.toyObj.handY = clamp(pt.y / roomH, 0.28, 0.72);
+          state.cat.mode = 'chasing';
+          Sound.toyBell();
+          return;
+        }
+
+        if (state.activeToy && isNearToy(pt.x, pt.y)) {
+          state.toyObj.grabbed = true;
+          state.toyObj.x = clamp(pt.x / roomW, 0.12, 0.88);
+          state.toyObj.y = clamp(pt.y / roomH, 0.50, 0.84);
+          state.cat.mode = 'chasing';
+          Sound.toyBell();
+          return;
+        }
+
+        if (isNearCat(pt.x, pt.y)) {
+          state.pointer.pettingCat = true;
+          applyPetting(pt.x, pt.y, 18);
+          pulseMeter(cardLove);
+          const cp = getCatScreenPos();
+          spawnPurrRing(cp.x, cp.y - 24);
+          return;
+        }
+
+        // Check playful Humongous-style clickable background Easter Eggs!
+        const wr = getWindowRect();
+        if (pt.x >= wr.x && pt.x <= wr.x + wr.w && pt.y >= wr.y && pt.y <= wr.y + wr.h) {
+          state.eggs.isNight = !state.eggs.isNight;
+          saveState();
+          Sound.nightChime(state.eggs.isNight);
+          spawnParticles(wr.x + wr.w * 0.76, wr.y + wr.h * 0.24, 'sparkle', 6);
+          showHint(state.eggs.isNight ? 'Starry night! Tap the moon for sunshine.' : 'Good morning! Sunny afternoon is back.');
+          return;
+        }
+
+        const fr = getFrameRect();
+        if (pt.x >= fr.x - 6 && pt.x <= fr.x + fr.w + 6 && pt.y >= fr.y - 6 && pt.y <= fr.y + fr.h + 6) {
+          state.eggs.paintingTimer = 2.2;
+          state.eggs.paintingStepSound = -1;
+          showHint('Tip-toe! Little pawprints are marching!');
+          return;
+        }
+
+        const pl = getPlantPos();
+        if (Math.hypot(pt.x - pl.x, pt.y - (pl.y - 22)) < 40) {
+          state.eggs.plantTimer = 2.6;
+          Sound.leafRustle();
+          spawnParticles(pl.x, pl.y - 38, 'sparkle', 4);
+          showHint('Peek-a-boo! A shy little kitty is hiding in the plant!');
+          return;
+        }
+
+        const wb = getWaterBowlPos();
+        if (Math.hypot(pt.x - wb.x, pt.y - wb.y) < 26) {
+          state.eggs.waterTimer = 1.1;
+          Sound.waterBloop();
+          spawnParticles(wb.x, wb.y - 10, 'bubble', 6);
+          showHint('Splish-splash! Cool fresh water.');
+          return;
+        }
+
+        const bed = getBedPos();
+        if (Math.hypot(pt.x - bed.x, pt.y - bed.y) < 42) {
+          state.eggs.bedTimer = 1.0;
+          Sound.pillowPoof();
+          spawnParticles(bed.x, bed.y - 8, 'sparkle', 5);
+          showHint('Fluffy and cozy! Ready for a catnap.');
+          return;
+        }
+
+        if (state.activeToy) {
+          const nx = clamp(pt.x / roomW, 0.14, 0.86);
+          const ny = clamp(pt.y / roomH, 0.60, 0.84);
+          if (state.activeToy === 'yarn') {
+            state.toyObj.vx = (nx - state.toyObj.x) * 1.5;
+            state.toyObj.vy = -0.34;
+            Sound.toyBell();
+          } else if (state.activeToy === 'mouse') {
+            state.toyObj.vx = (nx - state.toyObj.x) * 1.9;
+            state.toyObj.vy = (ny - state.toyObj.y) * 1.9;
+            Sound.squeak();
+          }
+          state.cat.mode = 'chasing';
+        } else {
+          const nx = clamp(pt.x / roomW, 0.18, 0.82);
+          const ny = clamp(pt.y / roomH, 0.63, 0.84);
+          state.cat.mode = 'walking';
+          state.cat.targetX = nx;
+          state.cat.targetY = ny;
+          state.cat._afterWalk = null;
+          Sound.meow(1.0);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointer.down) return;
+        const pt = getCanvasCoords(e);
+        const dx = pt.x - state.pointer.lastX;
+        const dy = pt.y - state.pointer.lastY;
+        const dist = Math.hypot(dx, dy);
+        state.pointer.x = pt.x;
+        state.pointer.y = pt.y;
+        state.pointer.lastX = pt.x;
+        state.pointer.lastY = pt.y;
+
+        if (state.toyObj.grabbed && state.activeToy) {
+          if (state.activeToy === 'feather') {
+            state.toyObj.handX = clamp(pt.x / roomW, 0.1, 0.9);
+            state.toyObj.handY = clamp(pt.y / roomH, 0.25, 0.72);
+          } else {
+            state.toyObj.x = clamp(pt.x / roomW, 0.12, 0.88);
+            state.toyObj.y = clamp(pt.y / roomH, 0.50, 0.84);
+            state.toyObj.vx = clamp(dx * 0.025, -0.7, 0.7);
+            state.toyObj.vy = clamp(dy * 0.025, -0.6, 0.4);
+          }
+          return;
+        }
+
+        if (state.pointer.pettingCat || isNearCat(pt.x, pt.y)) {
+          state.pointer.pettingCat = true;
+          applyPetting(pt.x, pt.y, dist);
+        }
+      });
+
+      function endPointer() {
+        state.pointer.down = false;
+        state.pointer.pettingCat = false;
+        state.toyObj.grabbed = false;
+      }
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      /* ================= UI EVENT BINDINGS ================= */
+      adoptBtn.addEventListener('click', () => {
+        catNameInput.blur();
+        const chosen = getCatPalette(state.catTypeId);
+        state.catName = catNameInput.value.trim() || chosen.defaultName;
+        state.started = true;
+        selectScreen.classList.add('hidden');
+        Sound.meow(1.04);
+        Sound.chime();
+        resizeCanvas();
+        updateHUD();
+        saveState();
+        const p = getCatScreenPos();
+        spawnParticles(p.x, p.y - 45, 'heart', 6);
+        showHint(`Welcome home, ${state.catName}! Drag food, treats & toys onto the room.`);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        Sound.setEnabled(state.soundOn);
+        if (state.soundOn) Sound.pop();
+        updateHUD();
+        saveState();
+      });
+
+      switchBtn.addEventListener('click', () => {
+        switchModal.classList.add('open');
+        Sound.pop();
+      });
+
+      cancelSwitchBtn.addEventListener('click', () => {
+        switchModal.classList.remove('open');
+      });
+
+      confirmSwitchBtn.addEventListener('click', () => {
+        switchModal.classList.remove('open');
+        setActiveToy(null);
+        closeToyDrawer();
+        catNameInput.value = state.catName;
+        buildCatGrid();
+        selectScreen.classList.remove('hidden');
+        Sound.pop();
+      });
+
+      // Dock drag-or-tap bindings
+      feedBtn.addEventListener('pointerdown', (e) => startDockDrag('feed', e));
+      treatBtn.addEventListener('pointerdown', (e) => startDockDrag('treat', e));
+      toysBtn.addEventListener('click', toggleToyDrawer);
+      putAwayToyBtn.addEventListener('click', () => {
+        setActiveToy(null);
+        Sound.pop();
+      });
+
+      toyChips.forEach(chip => {
+        chip.addEventListener('pointerdown', (e) => startDockDrag(chip.dataset.toy, e));
+      });
+
+      /* ================= REAL-TIME BACKGROUND SYNC (iOS SAFARI) ================= */
+      document.addEventListener('visibilitychange', () => {
+        if (!state.started) return;
+        if (document.visibilityState === 'hidden') {
+          saveState();
+        } else if (document.visibilityState === 'visible') {
+          const elapsedSec = Math.max(0, (Date.now() - state.lastSavedAt) / 1000);
+          applyElapsedDecay(elapsedSec);
+          state.lastSavedAt = Date.now();
+          lastTime = performance.now();
+          updateHUD();
+          saveState();
+          const msg = formatAwayMessage(elapsedSec);
+          if (msg) showHint(msg, 5000);
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        if (state.started) saveState();
+      });
+
+      /* ================= BOOT ================= */
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        loadState();
+        catNameInput.value = state.catName;
+        buildCatGrid();
+        initDustMotes();
+        resizeCanvas();
+        updateHUD();
+
+        if (state.started) {
+          selectScreen.classList.add('hidden');
+          if (state.awayNotice) {
+            showHint(state.awayNotice, 5000);
+            state.awayNotice = null;
+          }
+          saveState();
+        }
+        requestAnimationFrame(step);
+      });
+    })();
+  </script>
+</body>
+</html>
